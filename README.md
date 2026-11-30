@@ -101,6 +101,39 @@ CI runs the same suite on every push/PR (`.github/workflows/ci.yml`).
 
 **Optional Supabase sync:** create a free project, run [`supabase/schema.sql`](./supabase/schema.sql), enable the GitHub auth provider (callback URL `https://<project>.supabase.co/auth/v1/callback`), and set `NEXT_PUBLIC_SUPABASE_URL` + `NEXT_PUBLIC_SUPABASE_ANON_KEY` on Vercel. Without those env vars the desk stays guest-only.
 
+## Citation checker benchmark
+
+`brief_eval` marks a citation verified when its token shows up in the evidence pack. To measure how well that works, `backend/scripts/make_citation_cases.py` builds 48 seeded cases: 8 evidence packs in the shape `brief_repo_ask` returns (fictional repos), each with 2 drafts that cite only real tokens and 4 drafts that each plant one made-up citation. `backend/scripts/run_citation_benchmark.py` scores them and writes `backend/tests/golden/citation_results.json`.
+
+```bash
+npm run test:citations
+```
+
+Results before and after tightening the checker:
+
+| Fake citation type | Before | After |
+| --- | --- | --- |
+| Issue number not in the pack | 5/5 | 5/5 |
+| File path that fits the layout but isn't listed | 5/5 | 5/5 |
+| Issue number whose digits appear elsewhere (stars, dates) | 0/5 | 5/5 |
+| Real repo's issue URL with a made-up number | 0/5 | 5/5 |
+| Release URL for a tag that doesn't exist | 0/4 | 4/4 |
+| Sibling repo under the same owner | 0/4 | 4/4 |
+| Docs URL on a host the pack never mentions | 0/4 | 4/4 |
+
+The first version caught 10 of 32 fakes. It accepted any URL that shared a path segment longer than 4 characters with the pack (`github.com` alone qualified), matched issue numbers as bare digits anywhere, and verified a repo when its owner and name each appeared somewhere. It also read strings like `tag/v2.7.0` inside release URLs as `owner/name` refs, so 4 faked drafts failed for that reason while their fake was marked verified.
+
+The checker now requires:
+
+- URLs: the normalized URL is in the pack, or it is a parent of a pack URL at least `owner/name` deep.
+- Issues: `#N`, a `"number": N` field, `issue N` or `PR N`, or an `/issues/N` or `/pull/N` URL. Bare digits don't count.
+- Repos: the whole `owner/name` token, so `acme/widget` doesn't match `acme/widget-ui`.
+- Repo refs are read only from text outside URLs.
+
+All 32 fakes are caught now, with no false alarms on the 144 real citations, and every one of the 48 drafts gets the right pass or fail. The fake types and the fixes came from the same person, so 32/32 says the known holes are closed. It doesn't say the checker catches fabrications it wasn't designed around. Paraphrased citations, such as a correct issue described with the wrong title, still pass, because the checker only looks at tokens.
+
+The drafts are templated, not model output, so these numbers describe the checker against known fabrications, not how often a model fabricates.
+
 ## Stack
 
 | Layer | Notes |

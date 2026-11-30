@@ -61,7 +61,9 @@ def extract_citations(draft: str) -> list[dict[str, str]]:
         if inner and len(inner) < 160:
             add("code", inner)
 
-    for m in _REPO_RE.finditer(draft):
+    # owner/name refs outside URLs only. Inside a URL, "tag/v2.7.0" or
+    # "issues/12" would read as a repo.
+    for m in _REPO_RE.finditer(_URL_RE.sub(" ", draft)):
         repo = m.group(1)
         if repo.lower().startswith(("http://", "https://")):
             continue
@@ -78,42 +80,61 @@ def _evidence_haystack(evidence: str) -> str:
     return evidence.lower()
 
 
+def _evidence_urls(evidence: str) -> set[str]:
+    return {_normalize_url(m.group(0)) for m in _URL_RE.finditer(evidence)}
+
+
+def _url_in_evidence(needle: str, evidence: str) -> bool:
+    """Exact match on a normalized URL from the pack.
+
+    A cited URL also counts when it is a parent of a pack URL with at least
+    owner/name depth (github.com/o/r for github.com/o/r/issues/1). Sharing a
+    host or one path segment is not enough.
+    """
+    urls = _evidence_urls(evidence)
+    if needle in urls:
+        return True
+    if needle.count("/") >= 2:
+        return any(u.startswith(needle + "/") for u in urls)
+    return False
+
+
+def _issue_in_evidence(number: str, e: str) -> bool:
+    """#N, a "number": N field, "issue N", or an issues/pull URL ending in N. Bare digits don't count."""
+    n = re.escape(number)
+    patterns = (
+        rf"(?<![\w#])#{n}(?!\d)",
+        rf"[\"']?number[\"']?\s*[:=]\s*{n}(?!\d)",
+        rf"/(?:issues|pull|pulls)/{n}(?!\d)",
+        rf"\b(?:issue|pr|pull request)\s+{n}(?!\d)",
+    )
+    return any(re.search(p, e) for p in patterns)
+
+
+def _token_in_evidence(token: str, e: str) -> bool:
+    """token appears with no word character glued to either end ("a/b" is not in "a/b-ui")."""
+    return re.search(rf"(?<![\w.-]){re.escape(token)}(?![\w-]|\.\w)", e) is not None
+
+
 def validate_citation(cite: dict[str, str], evidence: str) -> dict[str, Any]:
     """Mark a citation verified when its token appears in the evidence pack."""
     e = _evidence_haystack(evidence)
     kind = cite.get("kind", "")
     text = cite.get("text", "")
-    verified = False
-    matched: str | None = None
-
     if kind == "url":
-        needle = _normalize_url(text)
-        e_compact = re.sub(r"\s+", "", e)
-        if needle and (needle in e or needle in e_compact):
-            verified = True
-            matched = text
-        elif any(part and len(part) > 4 and part in e for part in needle.split("/") if part):
-            # Host or path fragment present in evidence JSON.
-            verified = True
-            matched = text
+        verified = _url_in_evidence(_normalize_url(text), evidence)
     elif kind == "issue":
-        if text.lower() in e or text.lstrip("#") in e:
-            verified = True
-            matched = text
-    elif kind in ("path", "code", "repo"):
-        token = text.lower()
-        if token in e:
-            verified = True
-            matched = text
-        elif kind == "repo" and "/" in token:
-            owner, _, name = token.partition("/")
-            if owner in e and name in e:
-                verified = True
-                matched = text
+        verified = _issue_in_evidence(text.lstrip("#"), e)
+    elif kind == "repo":
+        verified = _token_in_evidence(text.lower(), e)
+    elif kind in ("path", "code"):
+        verified = text.lower() in e
+    else:
+        verified = False
 
     row: dict[str, Any] = {**cite, "verified": verified}
-    if matched:
-        row["matched"] = matched
+    if verified:
+        row["matched"] = text
     return row
 
 

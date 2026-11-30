@@ -1,0 +1,54 @@
+{
+  "cases": 48,
+  "clean_cases": 16,
+  "fake_cases": 32,
+  "fake_citations_caught": 32,
+  "fake_citations_total": 32,
+  "fake_detection_rate": 1.0,
+  "fake_detection_by_type": {
+    "issue_digits_in_pack": {
+      "caught": 5,
+      "total": 5,
+      "rate": 1.0
+    },
+    "issue_random": {
+      "caught": 5,
+      "total": 5,
+      "rate": 1.0
+    },
+    "issue_url_wrong_number": {
+      "caught": 5,
+      "total": 5,
+      "rate": 1.0
+    },
+    "path_plausible": {
+      "caught": 5,
+      "total": 5,
+      "rate": 1.0
+    },
+    "release_tag_missing": {
+      "caught": 4,
+      "total": 4,
+      "rate": 1.0
+    },
+    "repo_sibling": {
+      "caught": 4,
+      "total": 4,
+      "rate": 1.0
+    },
+    "url_other_host": {
+      "caught": 4,
+      "total": 4,
+      "rate": 1.0
+    }
+  },
+  "real_citations_verified": 144,
+  "real_citations_total": 144,
+  "false_alarm_rate": 0.0,
+  "clean_drafts_passed": 16,
+  "fake_drafts_failed": 32,
+  "fake_drafts_failed_by_side_effect": 0,
+  "case_accuracy": 1.0,
+  "missed_fakes": [],
+  "false_alarms": []
+}

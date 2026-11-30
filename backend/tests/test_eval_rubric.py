@@ -51,3 +51,41 @@ def test_eval_draft_verified_path_passes():
     assert result["pass"] is True
     assert any(c["verified"] for c in result["citations"])
     assert result["scores"]["citation"] >= 0.55
+
+
+def test_issue_needs_an_issue_reference_not_bare_digits():
+    evidence = '{"stars": 2026, "pushed_at": "2026-11-02", "items": [{"number": 41}]}'
+    assert validate_citation({"kind": "issue", "text": "#2026"}, evidence)["verified"] is False
+    assert validate_citation({"kind": "issue", "text": "#41"}, evidence)["verified"] is True
+    assert validate_citation({"kind": "issue", "text": "#4"}, evidence)["verified"] is False
+    assert validate_citation({"kind": "issue", "text": "#7"}, "see issue 7 and PR #8")["verified"] is True
+    url_only = "https://github.com/o/r/pull/88"
+    assert validate_citation({"kind": "issue", "text": "#88"}, url_only)["verified"] is True
+
+
+def test_url_needs_a_matching_pack_url():
+    evidence = '{"url": "https://github.com/o/r", "issue": "https://github.com/o/r/issues/12"}'
+    ok = ("https://github.com/o/r/issues/12", "http://github.com/o/r/", "https://github.com/o/r")
+    for url in ok:
+        assert validate_citation({"kind": "url", "text": url}, evidence)["verified"] is True, url
+    bad = (
+        "https://github.com/o/r/issues/13",
+        "https://github.com/o/r/releases/tag/v9.0.0",
+        "https://docs.example.com/o/r",
+        "https://github.com/o",
+    )
+    for url in bad:
+        assert validate_citation({"kind": "url", "text": url}, evidence)["verified"] is False, url
+
+
+def test_repo_needs_the_whole_owner_name_token():
+    evidence = "repo: acme/widget\nhttps://github.com/acme/widget-ui\nvercel/next.js."
+    assert validate_citation({"kind": "repo", "text": "acme/widget"}, evidence)["verified"] is True
+    assert validate_citation({"kind": "repo", "text": "vercel/next.js"}, evidence)["verified"] is True
+    assert validate_citation({"kind": "repo", "text": "acme/gadget"}, "acme gadget acme/widget")["verified"] is False
+    assert validate_citation({"kind": "repo", "text": "acme/widget"}, "acme/widget-ui")["verified"] is False
+
+
+def test_repo_refs_are_not_read_out_of_urls():
+    cites = extract_citations("Release https://github.com/o/r/releases/tag/v2.7.0 fixed it.")
+    assert [c["kind"] for c in cites] == ["url"]
