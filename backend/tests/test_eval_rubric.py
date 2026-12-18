@@ -128,3 +128,10 @@ def test_git_suffix_does_not_widen_matches():
         {"kind": "url", "text": "https://github.com/someone/zod"}, GIT_URL_EVIDENCE
     )
     assert wrong_owner["verified"] is False
+
+
+def test_url_in_backticks_stops_at_the_backtick():
+    draft = "Repository: `git+https://github.com/colinhacks/zod.git`"
+    urls = [c for c in extract_citations(draft) if c["kind"] == "url"]
+    assert [u["text"] for u in urls] == ["https://github.com/colinhacks/zod.git"]
+    assert validate_citation(urls[0], GIT_URL_EVIDENCE)["verified"] is True

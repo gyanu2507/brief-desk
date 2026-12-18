@@ -4,7 +4,7 @@ import re
 from typing import Any
 from urllib.parse import urlparse
 
-_URL_RE = re.compile(r"https?://[^\s)\]>'\"<>]+", re.I)
+_URL_RE = re.compile(r"https?://[^\s)\]>'\"<>`]+", re.I)
 _ISSUE_RE = re.compile(r"(?<![A-Za-z0-9_])#(\d+)\b")
 _PATH_RE = re.compile(
     r"\b([\w./-]+\.(?:ts|tsx|js|jsx|py|go|rs|md|json|yml|yaml|toml|css))\b",
