@@ -26,6 +26,8 @@ def _normalize_url(url: str) -> str:
             return cleaned.lower()
         host = (parsed.netloc or "").lower()
         path = (parsed.path or "").rstrip("/")
+        # Registries give repos as git URLs (github.com/o/r.git).
+        path = path.removesuffix(".git")
         return f"{host}{path}"
     except Exception:
         return cleaned.lower()
@@ -112,8 +114,16 @@ def _issue_in_evidence(number: str, e: str) -> bool:
 
 
 def _token_in_evidence(token: str, e: str) -> bool:
-    """token appears with no word character glued to either end ("a/b" is not in "a/b-ui")."""
-    return re.search(rf"(?<![\w.-]){re.escape(token)}(?![\w-]|\.\w)", e) is not None
+    """token appears with no word character glued to either end ("a/b" is not in "a/b-ui").
+
+    A trailing ".git" is allowed, since registries give repos as git URLs.
+    """
+    return (
+        re.search(
+            rf"(?<![\w.-]){re.escape(token)}(?:\.git)?(?![\w-]|\.\w)", e
+        )
+        is not None
+    )
 
 
 def validate_citation(cite: dict[str, str], evidence: str) -> dict[str, Any]:

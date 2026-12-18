@@ -89,3 +89,42 @@ def test_repo_needs_the_whole_owner_name_token():
 def test_repo_refs_are_not_read_out_of_urls():
     cites = extract_citations("Release https://github.com/o/r/releases/tag/v2.7.0 fixed it.")
     assert [c["kind"] for c in cites] == ["url"]
+
+
+# npm and PyPI give the repo as a git URL, e.g. "git+https://github.com/colinhacks/zod.git".
+GIT_URL_EVIDENCE = '{"repository":{"type":"git","url":"git+https://github.com/colinhacks/zod.git"}}'
+
+
+def test_repo_url_matches_git_url_in_evidence():
+    row = validate_citation(
+        {"kind": "url", "text": "https://github.com/colinhacks/zod"}, GIT_URL_EVIDENCE
+    )
+    assert row["verified"] is True
+
+
+def test_git_url_citation_matches_plain_repo_url():
+    evidence = '{"url":"https://github.com/colinhacks/zod"}'
+    row = validate_citation(
+        {"kind": "url", "text": "https://github.com/colinhacks/zod.git"}, evidence
+    )
+    assert row["verified"] is True
+
+
+def test_repo_token_matches_git_url_in_evidence():
+    row = validate_citation({"kind": "repo", "text": "colinhacks/zod"}, GIT_URL_EVIDENCE)
+    assert row["verified"] is True
+
+
+def test_git_suffix_does_not_widen_matches():
+    other = validate_citation(
+        {"kind": "repo", "text": "colinhacks/zo"}, GIT_URL_EVIDENCE
+    )
+    assert other["verified"] is False
+    file_like = validate_citation(
+        {"kind": "repo", "text": "colinhacks/zod"}, '{"path":"colinhacks/zod.gitignore"}'
+    )
+    assert file_like["verified"] is False
+    wrong_owner = validate_citation(
+        {"kind": "url", "text": "https://github.com/someone/zod"}, GIT_URL_EVIDENCE
+    )
+    assert wrong_owner["verified"] is False
