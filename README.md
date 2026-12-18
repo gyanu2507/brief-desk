@@ -95,6 +95,8 @@ curl -s -X POST http://localhost:3000/api/brief-run \
 
 CI runs the same suite on every push/PR (`.github/workflows/ci.yml`).
 
+A weekly smoke test (`.github/workflows/smoke-live.yml`) wakes the deployed backend and checks that `brief_eval` still verifies a fixed set of citations. Run it locally with `cd backend && uv run --frozen python scripts/smoke_live.py`. Changes to the checker are listed in [CHANGELOG.md](./CHANGELOG.md).
+
 **Render:** deploy with the root `Dockerfile` (Python MCP). After deploy, `/health` should show `"runtime":"python"` and `"version":"0.10.0"`.
 
 **Vercel:** point `MCP_URL` at that Render `/mcp` endpoint.
@@ -129,6 +131,7 @@ The checker now requires:
 - Issues: `#N`, a `"number": N` field, `issue N` or `PR N`, or an `/issues/N` or `/pull/N` URL. Bare digits don't count.
 - Repos: the whole `owner/name` token, so `acme/widget` doesn't match `acme/widget-ui`.
 - Repo refs are read only from text outside URLs.
+- Repo URLs match with or without a trailing `.git`, since registries give repos as git URLs.
 
 All 32 fakes are caught now, with no false alarms on the 144 real citations, and every one of the 48 drafts gets the right pass or fail. The fake types and the fixes came from the same person, so 32/32 says the known holes are closed. It doesn't say the checker catches fabrications it wasn't designed around. Paraphrased citations, such as a correct issue described with the wrong title, still pass, because the checker only looks at tokens.
 

@@ -1,0 +1,29 @@
+name: Live smoke test
+
+# Once a week, wake the deployed MCP backend on Render and run
+# backend/scripts/smoke_live.py against it: health, tool list, and a
+# brief_eval call whose citations must all verify. GitHub emails the repo
+# owner when a scheduled run fails.
+
+on:
+  schedule:
+    - cron: "41 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Smoke test the live backend
+        working-directory: backend
+        run: uv run --frozen python scripts/smoke_live.py https://brief-desk.onrender.com
