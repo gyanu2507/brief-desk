@@ -137,6 +137,14 @@ All 32 fakes are caught now, with no false alarms on the 144 real citations, and
 
 The drafts are templated, not model output, so these numbers describe the checker against known fabrications, not how often a model fabricates.
 
+## Real drafts
+
+To see how real model output fares, `scripts/measure-citations.ts` ran the production pipeline on 30 public repos on 2026-12-18 and scored every citation. Details, data and limits are in [docs/citation-measurement](./docs/citation-measurement/README.md).
+
+- The live check only looked at the first 1,200 characters of the evidence, while the model saw 8,000. It marked 83% of first-draft citations unverified, and two thirds of all citations were in the evidence it never read. It failed all 30 first drafts, so every run paid for a revision that changed the draft in only 12.
+- By hand, 2 of 386 final-draft citations pointed at something the model was not shown.
+- The check now reads the same 8,000 characters as the model.
+
 ## Stack
 
 | Layer | Notes |

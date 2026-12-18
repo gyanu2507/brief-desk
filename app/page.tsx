@@ -13,6 +13,7 @@ import { BriefEvalPanel } from "./BriefEval";
 import { BriefGroundingPanel } from "./BriefGrounding";
 import { BriefHistory } from "./BriefHistory";
 import { BriefRunStatus } from "./BriefRunStatus";
+import { ExampleBrief } from "./ExampleBrief";
 import { PlanBoard } from "./PlanBoard";
 import { ShortcutLists } from "./ShortcutLists";
 import { SourceFields } from "./SourceFields";
@@ -134,6 +135,7 @@ function DeskPage() {
   const { mcpOk, mcpSlow, mcpVersion, mcpTools } = useMcpHealth();
   const [busyNote, setBusyNote] = useState<string | null>(null);
   const [pipelineBusy, setPipelineBusy] = useState(false);
+  const [exampleHidden, setExampleHidden] = useState(false);
   const [runError, setRunError] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const lastRunRef = useRef<{ question: string; override?: RunOverride } | null>(null);
@@ -1425,6 +1427,12 @@ function DeskPage() {
 
         <section className="desk-main" id="brief-main" tabIndex={-1} aria-label="Brief chat">
           <div style={{ flex: 1, minHeight: 0 }} className="desk-chat">
+            {!exampleHidden &&
+            !pipelineBusy &&
+            !lastMarkdown &&
+            (!Array.isArray(messages) || messages.length === 0) ? (
+              <ExampleBrief onDismiss={() => setExampleHidden(true)} />
+            ) : null}
             <CopilotChat
               labels={{
                 title: "brief-desk",

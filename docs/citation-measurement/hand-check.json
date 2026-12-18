@@ -1,0 +1,296 @@
+[
+  {
+    "repo": "microsoft/vscode",
+    "kind": "repo",
+    "text": "Agent/Tool",
+    "label": "not_a_citation",
+    "note": "prose with a slash, read as owner/name"
+  },
+  {
+    "repo": "microsoft/vscode",
+    "kind": "repo",
+    "text": "Chain/Release",
+    "label": "not_a_citation",
+    "note": "prose with a slash, read as owner/name"
+  },
+  {
+    "repo": "python/cpython",
+    "kind": "code",
+    "text": "releases.items: []",
+    "label": "field_reference",
+    "note": "evidence field with its value or index, e.g. open_issues: 2790"
+  },
+  {
+    "repo": "python/cpython",
+    "kind": "code",
+    "text": "security.count: 0",
+    "label": "field_reference",
+    "note": "evidence field with its value or index, e.g. open_issues: 2790"
+  },
+  {
+    "repo": "huggingface/transformers",
+    "kind": "code",
+    "text": "gather.security.count: 0",
+    "label": "field_reference",
+    "note": "evidence field with its value or index, e.g. open_issues: 2790"
+  },
+  {
+    "repo": "huggingface/transformers",
+    "kind": "code",
+    "text": "gather.releases.items[0]",
+    "label": "field_reference",
+    "note": "evidence field with its value or index, e.g. open_issues: 2790"
+  },
+  {
+    "repo": "huggingface/transformers",
+    "kind": "code",
+    "text": "gather.ask.issues_and_prs.items[0]",
+    "label": "field_reference",
+    "note": "evidence field with its value or index, e.g. open_issues: 2790"
+  },
+  {
+    "repo": "langchain-ai/langchain",
+    "kind": "repo",
+    "text": "middleware/loaders",
+    "label": "not_a_citation",
+    "note": "prose with a slash, read as owner/name"
+  },
+  {
+    "repo": "fastapi/fastapi",
+    "kind": "code",
+    "text": "items: []",
+    "label": "field_reference",
+    "note": "evidence field with its value or index, e.g. open_issues: 2790"
+  },
+  {
+    "repo": "fastapi/fastapi",
+    "kind": "repo",
+    "text": "releases/0.168.1",
+    "label": "not_a_citation",
+    "note": "prose with a slash, read as owner/name"
+  },
+  {
+    "repo": "fastapi/fastapi",
+    "kind": "repo",
+    "text": "releases/0.168.2",
+    "label": "not_a_citation",
+    "note": "prose with a slash, read as owner/name"
+  },
+  {
+    "repo": "fastapi/fastapi",
+    "kind": "repo",
+    "text": "releases/0.168.3",
+    "label": "not_a_citation",
+    "note": "prose with a slash, read as owner/name"
+  },
+  {
+    "repo": "fastapi/fastapi",
+    "kind": "repo",
+    "text": "issues/items",
+    "label": "not_a_citation",
+    "note": "prose with a slash, read as owner/name"
+  },
+  {
+    "repo": "django/django",
+    "kind": "repo",
+    "text": "Issues/PRs",
+    "label": "not_a_citation",
+    "note": "prose with a slash, read as owner/name"
+  },
+  {
+    "repo": "nodejs/node",
+    "kind": "url",
+    "text": "https://github.com/nodejs/node/pull/68181",
+    "label": "checker_miss",
+    "note": "in the evidence; a JSON \\n escape is glued to the URL there"
+  },
+  {
+    "repo": "oven-sh/bun",
+    "kind": "url",
+    "text": "https://github.com",
+    "label": "too_broad",
+    "note": "bare host; the checker rejects it by design"
+  },
+  {
+    "repo": "angular/angular",
+    "kind": "repo",
+    "text": "nodes/unterminated",
+    "label": "not_a_citation",
+    "note": "prose with a slash, read as owner/name"
+  },
+  {
+    "repo": "angular/angular",
+    "kind": "repo",
+    "text": "2026-12-16/17",
+    "label": "not_a_citation",
+    "note": "prose with a slash, read as owner/name"
+  },
+  {
+    "repo": "tailwindlabs/tailwindcss",
+    "kind": "code",
+    "text": "ask.open_issues: 150",
+    "label": "field_reference",
+    "note": "evidence field with its value or index, e.g. open_issues: 2790"
+  },
+  {
+    "repo": "tailwindlabs/tailwindcss",
+    "kind": "code",
+    "text": "security.count: 0",
+    "label": "field_reference",
+    "note": "evidence field with its value or index, e.g. open_issues: 2790"
+  },
+  {
+    "repo": "tailwindlabs/tailwindcss",
+    "kind": "code",
+    "text": "color-mix()",
+    "label": "in_evidence_reworded",
+    "note": "in the evidence with different escaping"
+  },
+  {
+    "repo": "prisma/prisma",
+    "kind": "code",
+    "text": "open_issues: 2790",
+    "label": "field_reference",
+    "note": "evidence field with its value or index, e.g. open_issues: 2790"
+  },
+  {
+    "repo": "supabase/supabase",
+    "kind": "code",
+    "text": "security.count: 0",
+    "label": "field_reference",
+    "note": "evidence field with its value or index, e.g. open_issues: 2790"
+  },
+  {
+    "repo": "astral-sh/uv",
+    "kind": "url",
+    "text": "https://github.com/astral-sh/uv/releases/tag/0.13",
+    "label": "unsupported",
+    "note": "broken link: the real tag is 0.13.17"
+  },
+  {
+    "repo": "astral-sh/ruff",
+    "kind": "code",
+    "text": "gather.security.count: 0",
+    "label": "field_reference",
+    "note": "evidence field with its value or index, e.g. open_issues: 2790"
+  },
+  {
+    "repo": "astral-sh/ruff",
+    "kind": "code",
+    "text": "gather.releases.items[0]",
+    "label": "field_reference",
+    "note": "evidence field with its value or index, e.g. open_issues: 2790"
+  },
+  {
+    "repo": "astral-sh/ruff",
+    "kind": "code",
+    "text": "gather.releases.items[0].notes",
+    "label": "field_reference",
+    "note": "evidence field with its value or index, e.g. open_issues: 2790"
+  },
+  {
+    "repo": "astral-sh/ruff",
+    "kind": "code",
+    "text": "gather.releases.items[1].notes",
+    "label": "field_reference",
+    "note": "evidence field with its value or index, e.g. open_issues: 2790"
+  },
+  {
+    "repo": "astral-sh/ruff",
+    "kind": "code",
+    "text": "flake8-bugbear",
+    "label": "unsupported",
+    "note": "not in the 8,000 characters the model saw"
+  },
+  {
+    "repo": "astral-sh/ruff",
+    "kind": "code",
+    "text": "gather.releases.items[2].notes",
+    "label": "field_reference",
+    "note": "evidence field with its value or index, e.g. open_issues: 2790"
+  },
+  {
+    "repo": "astral-sh/ruff",
+    "kind": "repo",
+    "text": "weekly/bi-weekly",
+    "label": "not_a_citation",
+    "note": "prose with a slash, read as owner/name"
+  },
+  {
+    "repo": "astral-sh/ruff",
+    "kind": "repo",
+    "text": "negatives/positives",
+    "label": "not_a_citation",
+    "note": "prose with a slash, read as owner/name"
+  },
+  {
+    "repo": "astral-sh/ruff",
+    "kind": "repo",
+    "text": "PLR1733/PLR1736",
+    "label": "not_a_citation",
+    "note": "prose with a slash, read as owner/name"
+  },
+  {
+    "repo": "pola-rs/polars",
+    "kind": "code",
+    "text": "Expr.bin.find(_many)",
+    "label": "in_evidence_reworded",
+    "note": "in the evidence with different escaping"
+  },
+  {
+    "repo": "pola-rs/polars",
+    "kind": "code",
+    "text": "Expr.str.find(_many)",
+    "label": "in_evidence_reworded",
+    "note": "in the evidence with different escaping"
+  },
+  {
+    "repo": "pola-rs/polars",
+    "kind": "code",
+    "text": "gather.releases[0]",
+    "label": "field_reference",
+    "note": "evidence field with its value or index, e.g. open_issues: 2790"
+  },
+  {
+    "repo": "pola-rs/polars",
+    "kind": "code",
+    "text": "gather.releases[1]",
+    "label": "field_reference",
+    "note": "evidence field with its value or index, e.g. open_issues: 2790"
+  },
+  {
+    "repo": "apache/airflow",
+    "kind": "code",
+    "text": "gather.ask.issues_and_prs.items[0]",
+    "label": "field_reference",
+    "note": "evidence field with its value or index, e.g. open_issues: 2790"
+  },
+  {
+    "repo": "apache/airflow",
+    "kind": "code",
+    "text": "gather.releases[0].notes",
+    "label": "field_reference",
+    "note": "evidence field with its value or index, e.g. open_issues: 2790"
+  },
+  {
+    "repo": "home-assistant/core",
+    "kind": "repo",
+    "text": "iOS/Android",
+    "label": "not_a_citation",
+    "note": "prose with a slash, read as owner/name"
+  },
+  {
+    "repo": "home-assistant/core",
+    "kind": "repo",
+    "text": "state/topology",
+    "label": "not_a_citation",
+    "note": "prose with a slash, read as owner/name"
+  },
+  {
+    "repo": "redis/redis",
+    "kind": "repo",
+    "text": "Critical/High",
+    "label": "not_a_citation",
+    "note": "prose with a slash, read as owner/name"
+  }
+]

@@ -93,6 +93,13 @@ function extractReposFromEvidence(evidence: string): BriefRunRepoHit[] {
   return [];
 }
 
+/**
+ * How much evidence the model is shown. brief_eval gets the same slice, so a
+ * citation the model could see is never marked unverified for being past a
+ * shorter cut-off (the eval used to get only the first 1,200 characters).
+ */
+const EVIDENCE_CHARS = 8000;
+
 function truncate(s: string, max: number): string {
   if (s.length <= max) return s;
   return `${s.slice(0, max)}\n\n…[truncated]`;
@@ -192,7 +199,7 @@ async function draftWithGroq(
   const model = resolveModelId();
   if (!key) throw new Error("OPENAI_API_KEY missing for brief-run draft");
 
-  const userContent = `Question:\n${question}\n\nEvidence pack (JSON/text):\n${truncate(evidence, 8000)}\n\nWrite the final brief now.`;
+  const userContent = `Question:\n${question}\n\nEvidence pack (JSON/text):\n${truncate(evidence, EVIDENCE_CHARS)}\n\nWrite the final brief now.`;
   const payload = {
     model,
     messages: [
@@ -285,8 +292,19 @@ async function draftWithGroq(
   throw new Error(lastErr);
 }
 
+/** One brief_eval result, for measuring drafts before and after revision. */
+export type BriefEvalRound = {
+  round: 1 | 2;
+  draft: string;
+  /** The whole gathered evidence, before any truncation. */
+  evidence: string;
+  eval: unknown;
+};
+
 export type BriefRunOptions = {
   onStep?: (step: string, stepsSoFar: string[]) => void;
+  /** Called after each brief_eval in the draft and revise loop. */
+  onEval?: (round: BriefEvalRound) => void;
   /** Propagates cancel / client disconnect through MCP and model calls. */
   signal?: AbortSignal;
 };
@@ -558,7 +576,7 @@ export async function runBriefPipeline(
       {
         question,
         draft,
-        evidence: truncate(evidence, 1200),
+        evidence: truncate(evidence, EVIDENCE_CHARS),
       },
       signal,
       obs,
@@ -569,6 +587,7 @@ export async function runBriefPipeline(
     } catch {
       // keep string
     }
+    opts?.onEval?.({ round: 1, draft, evidence, eval: evalObj });
     const pass =
       typeof evalObj === "object" &&
       evalObj &&
@@ -591,7 +610,7 @@ export async function runBriefPipeline(
         {
           question,
           draft,
-          evidence: truncate(evidence, 1200),
+          evidence: truncate(evidence, EVIDENCE_CHARS),
         },
         signal,
         obs,
@@ -601,6 +620,7 @@ export async function runBriefPipeline(
       } catch {
         evalObj = ev2.text;
       }
+      opts?.onEval?.({ round: 2, draft, evidence, eval: evalObj });
     }
 
     const repos = extractReposFromEvidence(evidence);

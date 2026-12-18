@@ -1,0 +1,125 @@
+{
+  "capturedAt": "2026-12-18T18:22:17.538Z",
+  "model": "qwen/qwen3.8-27b",
+  "input": {
+    "source": "github",
+    "mode": "risks",
+    "repo": "facebook/react",
+    "question": "What are the biggest risks and open issues right now?"
+  },
+  "ms": 7083,
+  "steps": [
+    "brief_orchestrate",
+    "draft",
+    "brief_eval"
+  ],
+  "answer": "Plan: plan:risks · risks · react/react\n\n**Critical Security Risk**\n*   **Unauthenticated Remote Code Execution (RCE)** in React Server Components.\n    *   **Severity:** Critical\n    *   **CVE:** CVE-2026-126187\n    *   **Advisory:** [GHSA-xqc2-xf4c-x3h3](https://github.com/react/react/security/advisories/GHSA-xqc2-xf4c-x3h3)\n    *   **Published:** 2026-10-14\n\n**High Severity Risks (DoS)**\n*   **Denial of Service in Server Functions**\n    *   **CVE:** CVE-2026-130165\n    *   **Advisory:** [GHSA-h3gv-c5rc-p453](https://github.com/react/react/security/advisories/GHSA-h3gv-c5rc-p453)\n    *   **Published:** 2026-10-14\n*   **Denial of Service in Server Functions**\n    *   **CVE:** CVE-2026-44907\n    *   **Advisory:** [GHSA-wx67-qw84-cm4g](https://github.com/react/react/security/advisories/GHSA-wx67-qw84-cm4g)\n    *   **Published:** 2026-07-21\n*   **Denial of Service in React Server Components**\n    *   **CVE:** CVE-2026-23870\n    *   **Advisory:** [GHSA-rv78-f8rc-xrxh](https://github.com/react/react/security/advisories/GHSA-rv78-f8rc-xrxh)\n    *   **Published:** 2026-05-06\n*   **Denial of Service in React Server Components**\n    *   **CVE:** CVE-2026-23869\n    *   **Advisory:** [GHSA-479c-33wc-g2pg](https://github.com/react/react/security/advisories/GHSA-479c-33wc-g2pg)\n    *   **Published:** 2026-04-08\n*   **Denial of Service in React Server Components**",
+  "eval": {
+    "scores": {
+      "groundedness": 0.85,
+      "completeness": 0.58,
+      "citation": 1,
+      "overall": 78.7
+    },
+    "pass": true,
+    "revisions": [
+      "Address more of the user question terms explicitly."
+    ],
+    "citations": [
+      {
+        "kind": "url",
+        "text": "https://github.com/react/react/security/advisories/GHSA-xqc2-xf4c-x3h3",
+        "url": "https://github.com/react/react/security/advisories/GHSA-xqc2-xf4c-x3h3",
+        "verified": true,
+        "matched": "https://github.com/react/react/security/advisories/GHSA-xqc2-xf4c-x3h3"
+      },
+      {
+        "kind": "url",
+        "text": "https://github.com/react/react/security/advisories/GHSA-h3gv-c5rc-p453",
+        "url": "https://github.com/react/react/security/advisories/GHSA-h3gv-c5rc-p453",
+        "verified": true,
+        "matched": "https://github.com/react/react/security/advisories/GHSA-h3gv-c5rc-p453"
+      },
+      {
+        "kind": "url",
+        "text": "https://github.com/react/react/security/advisories/GHSA-wx67-qw84-cm4g",
+        "url": "https://github.com/react/react/security/advisories/GHSA-wx67-qw84-cm4g",
+        "verified": true,
+        "matched": "https://github.com/react/react/security/advisories/GHSA-wx67-qw84-cm4g"
+      },
+      {
+        "kind": "url",
+        "text": "https://github.com/react/react/security/advisories/GHSA-rv78-f8rc-xrxh",
+        "url": "https://github.com/react/react/security/advisories/GHSA-rv78-f8rc-xrxh",
+        "verified": true,
+        "matched": "https://github.com/react/react/security/advisories/GHSA-rv78-f8rc-xrxh"
+      },
+      {
+        "kind": "url",
+        "text": "https://github.com/react/react/security/advisories/GHSA-479c-33wc-g2pg",
+        "url": "https://github.com/react/react/security/advisories/GHSA-479c-33wc-g2pg",
+        "verified": true,
+        "matched": "https://github.com/react/react/security/advisories/GHSA-479c-33wc-g2pg"
+      },
+      {
+        "kind": "repo",
+        "text": "react/react",
+        "url": "https://github.com/react/react",
+        "verified": true,
+        "matched": "react/react"
+      }
+    ],
+    "warnings": [],
+    "evidence_links": [
+      {
+        "label": "https://github.com/react/react",
+        "url": "https://github.com/react/react"
+      },
+      {
+        "label": "https://react.dev",
+        "url": "https://react.dev"
+      },
+      {
+        "label": "https://docs.github.com/v3/search/\\",
+        "url": "https://docs.github.com/v3/search/\\"
+      },
+      {
+        "label": "https://github.com/react/react/releases/tag/v19.3.1",
+        "url": "https://github.com/react/react/releases/tag/v19.3.1"
+      },
+      {
+        "label": "https://github.com/react/react/releases/tag/v19.2.9",
+        "url": "https://github.com/react/react/releases/tag/v19.2.9"
+      },
+      {
+        "label": "https://github.com/react/react/releases/tag/v19.1.10",
+        "url": "https://github.com/react/react/releases/tag/v19.1.10"
+      },
+      {
+        "label": "https://github.com/react/react/releases/tag/v19.0.9",
+        "url": "https://github.com/react/react/releases/tag/v19.0.9"
+      },
+      {
+        "label": "https://github.com/react/react/releases/tag/v19.3.0",
+        "url": "https://github.com/react/react/releases/tag/v19.3.0"
+      },
+      {
+        "label": "https://github.com/react/react/security/advisories/GHSA-xqc2-xf4c-x3h3",
+        "url": "https://github.com/react/react/security/advisories/GHSA-xqc2-xf4c-x3h3"
+      },
+      {
+        "label": "https://github.com/react/react/security/advisories/GHSA-h3gv-c5rc-p453",
+        "url": "https://github.com/react/react/security/advisories/GHSA-h3gv-c5rc-p453"
+      },
+      {
+        "label": "https://github.com/react/react/security/advisories/GHSA-wx67-qw84-cm4g",
+        "url": "https://github.com/react/react/security/advisories/GHSA-wx67-qw84-cm4g"
+      },
+      {
+        "label": "https://github.com/react/react/security/advisories/GHSA-rv78-f8rc-xrxh",
+        "url": "https://github.com/react/react/security/advisories/GHSA-rv78-f8rc-xrxh"
+      }
+    ],
+    "note": "Heuristic rubric with citation checks against the evidence pack (no paid eval API). Treat unverified citations as warnings."
+  }
+}

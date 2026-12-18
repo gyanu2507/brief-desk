@@ -1,0 +1,265 @@
+{
+  "runs": 30,
+  "ok": 30,
+  "failed": [],
+  "first_draft": {
+    "verified": {
+      "n": 68,
+      "pct": 17.2
+    },
+    "cut_off": {
+      "n": 265,
+      "pct": 66.9
+    },
+    "field_name": {
+      "n": 20,
+      "pct": 5.1
+    },
+    "not_in_evidence": {
+      "n": 43,
+      "pct": 10.9
+    },
+    "total": 396
+  },
+  "final_draft": {
+    "verified": {
+      "n": 67,
+      "pct": 17.4
+    },
+    "cut_off": {
+      "n": 256,
+      "pct": 66.3
+    },
+    "field_name": {
+      "n": 21,
+      "pct": 5.4
+    },
+    "not_in_evidence": {
+      "n": 42,
+      "pct": 10.9
+    },
+    "total": 386
+  },
+  "briefs_with_not_in_evidence": {
+    "first": 19,
+    "final": 18
+  },
+  "first_draft_pass": {
+    "live": 0,
+    "against_seen_evidence": 5
+  },
+  "revised": 30,
+  "revision_changed_draft": 12,
+  "not_in_evidence_final": [
+    [
+      "microsoft/vscode",
+      "repo",
+      "Agent/Tool"
+    ],
+    [
+      "microsoft/vscode",
+      "repo",
+      "Chain/Release"
+    ],
+    [
+      "python/cpython",
+      "code",
+      "releases.items: []"
+    ],
+    [
+      "python/cpython",
+      "code",
+      "security.count: 0"
+    ],
+    [
+      "huggingface/transformers",
+      "code",
+      "gather.security.count: 0"
+    ],
+    [
+      "huggingface/transformers",
+      "code",
+      "gather.releases.items[0]"
+    ],
+    [
+      "huggingface/transformers",
+      "code",
+      "gather.ask.issues_and_prs.items[0]"
+    ],
+    [
+      "langchain-ai/langchain",
+      "repo",
+      "middleware/loaders"
+    ],
+    [
+      "fastapi/fastapi",
+      "code",
+      "items: []"
+    ],
+    [
+      "fastapi/fastapi",
+      "repo",
+      "releases/0.168.1"
+    ],
+    [
+      "fastapi/fastapi",
+      "repo",
+      "releases/0.168.2"
+    ],
+    [
+      "fastapi/fastapi",
+      "repo",
+      "releases/0.168.3"
+    ],
+    [
+      "fastapi/fastapi",
+      "repo",
+      "issues/items"
+    ],
+    [
+      "django/django",
+      "repo",
+      "Issues/PRs"
+    ],
+    [
+      "nodejs/node",
+      "url",
+      "https://github.com/nodejs/node/pull/68181"
+    ],
+    [
+      "oven-sh/bun",
+      "url",
+      "https://github.com"
+    ],
+    [
+      "angular/angular",
+      "repo",
+      "nodes/unterminated"
+    ],
+    [
+      "angular/angular",
+      "repo",
+      "2026-12-16/17"
+    ],
+    [
+      "tailwindlabs/tailwindcss",
+      "code",
+      "ask.open_issues: 150"
+    ],
+    [
+      "tailwindlabs/tailwindcss",
+      "code",
+      "security.count: 0"
+    ],
+    [
+      "tailwindlabs/tailwindcss",
+      "code",
+      "color-mix()"
+    ],
+    [
+      "prisma/prisma",
+      "code",
+      "open_issues: 2790"
+    ],
+    [
+      "supabase/supabase",
+      "code",
+      "security.count: 0"
+    ],
+    [
+      "astral-sh/uv",
+      "url",
+      "https://github.com/astral-sh/uv/releases/tag/0.13"
+    ],
+    [
+      "astral-sh/ruff",
+      "code",
+      "gather.security.count: 0"
+    ],
+    [
+      "astral-sh/ruff",
+      "code",
+      "gather.releases.items[0]"
+    ],
+    [
+      "astral-sh/ruff",
+      "code",
+      "gather.releases.items[0].notes"
+    ],
+    [
+      "astral-sh/ruff",
+      "code",
+      "gather.releases.items[1].notes"
+    ],
+    [
+      "astral-sh/ruff",
+      "code",
+      "flake8-bugbear"
+    ],
+    [
+      "astral-sh/ruff",
+      "code",
+      "gather.releases.items[2].notes"
+    ],
+    [
+      "astral-sh/ruff",
+      "repo",
+      "weekly/bi-weekly"
+    ],
+    [
+      "astral-sh/ruff",
+      "repo",
+      "negatives/positives"
+    ],
+    [
+      "astral-sh/ruff",
+      "repo",
+      "PLR1733/PLR1736"
+    ],
+    [
+      "pola-rs/polars",
+      "code",
+      "Expr.bin.find(_many)"
+    ],
+    [
+      "pola-rs/polars",
+      "code",
+      "Expr.str.find(_many)"
+    ],
+    [
+      "pola-rs/polars",
+      "code",
+      "gather.releases[0]"
+    ],
+    [
+      "pola-rs/polars",
+      "code",
+      "gather.releases[1]"
+    ],
+    [
+      "apache/airflow",
+      "code",
+      "gather.ask.issues_and_prs.items[0]"
+    ],
+    [
+      "apache/airflow",
+      "code",
+      "gather.releases[0].notes"
+    ],
+    [
+      "home-assistant/core",
+      "repo",
+      "iOS/Android"
+    ],
+    [
+      "home-assistant/core",
+      "repo",
+      "state/topology"
+    ],
+    [
+      "redis/redis",
+      "repo",
+      "Critical/High"
+    ]
+  ]
+}
