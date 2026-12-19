@@ -1,16 +1,29 @@
 from __future__ import annotations
 
+import json
 import re
 from typing import Any
 from urllib.parse import urlparse
 
-_URL_RE = re.compile(r"https?://[^\s)\]>'\"<>`]+", re.I)
+# A backslash ends a URL: JSON evidence escapes newlines as a literal \n.
+_URL_RE = re.compile(r"https?://[^\s)\]>'\"<>`\\]+", re.I)
 _ISSUE_RE = re.compile(r"(?<![A-Za-z0-9_])#(\d+)\b")
 _PATH_RE = re.compile(
     r"\b([\w./-]+\.(?:ts|tsx|js|jsx|py|go|rs|md|json|yml|yaml|toml|css))\b",
     re.I,
 )
 _REPO_RE = re.compile(r"\b([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)\b")
+# Slashed words that cannot be owner/name repo citations.
+_PATH_WORDS = {
+    "actions", "blob", "commit", "commits", "compare", "discussions", "issue",
+    "issues", "labels", "milestones", "pull", "pulls", "release", "releases",
+    "tag", "tags", "tree", "wiki",
+}
+_PLAIN_WORD_RE = re.compile(r"[A-Z][a-z]+|[A-Z]{2,}s?")
+_RULE_CODE_RE = re.compile(r"[A-Z]{1,4}\d+")
+_FIELD_RE = re.compile(
+    r"([A-Za-z_]\w*(?:\[\d+\])*(?:\.[A-Za-z_]\w*(?:\[\d+\])*)*)\s*(?:[:=]\s*(.+))?"
+)
 _BACKTICK_RE = re.compile(r"`([^`]+)`")
 _ABSOLUTE_RE = re.compile(
     r"\b(always|never|guarantees?|100%|definitely|impossible|no risk)\b",
@@ -73,9 +86,22 @@ def extract_citations(draft: str) -> list[dict[str, str]]:
         # Skip domain-like owners (example.com/...) and empty names.
         if not name or "." in owner or owner.lower() in {"http", "https"}:
             continue
+        if _is_prose_pair(owner, name):
+            continue
         add("repo", repo, url=f"https://github.com/{repo}")
 
     return out
+
+
+def _is_prose_pair(owner: str, name: str) -> bool:
+    """True for slashed words that are not repos: releases/1.2, 2026-12-16/17,
+    PLR1733/PLR1736, Critical/High. Lowercase pairs like state/topology stay,
+    since a made-up repo looks the same."""
+    if owner.lower() in _PATH_WORDS or re.fullmatch(r"[\d.-]+", owner):
+        return True
+    if _RULE_CODE_RE.fullmatch(owner) and _RULE_CODE_RE.fullmatch(name):
+        return True
+    return bool(_PLAIN_WORD_RE.fullmatch(owner) and _PLAIN_WORD_RE.fullmatch(name))
 
 
 def _evidence_haystack(evidence: str) -> str:
@@ -126,6 +152,78 @@ def _token_in_evidence(token: str, e: str) -> bool:
     )
 
 
+def _parse_field_path(path: str) -> list[tuple[str, list[int]]]:
+    segs = []
+    for part in path.split("."):
+        key, *idx = part.split("[")
+        segs.append((key, [int(i.rstrip("]")) for i in idx]))
+    return segs
+
+
+def _resolve(node: Any, segs: list[tuple[str, list[int]]]) -> tuple[bool, Any]:
+    for key, idx in segs:
+        if not isinstance(node, dict) or key not in node:
+            return False, None
+        node = node[key]
+        for i in idx:
+            if not isinstance(node, list) or i >= len(node):
+                return False, None
+            node = node[i]
+    return True, node
+
+
+def _value_matches(found: Any, text: str) -> bool:
+    try:
+        want = json.loads(text)
+    except ValueError:
+        want = text.strip("'\"")
+    if isinstance(found, bool) or isinstance(want, bool):
+        return found is want
+    return found == want or str(found) == str(want)
+
+
+def _field_ref_in_evidence(text: str, evidence: str) -> bool:
+    """A reference to an evidence field, like `security.count: 0` or
+    `releases.items[0]`. The path must exist, starting at any object in the
+    evidence, and a value given must match the evidence. Evidence cut off at
+    the size cap is not valid JSON: then each key must appear and the last
+    key must carry the value."""
+    m = _FIELD_RE.fullmatch(text.strip())
+    if not m:
+        return False
+    path, value = m.group(1), m.group(2)
+    if value is None and "." not in path and "[" not in path:
+        return False
+    segs = _parse_field_path(path)
+    try:
+        data = json.loads(evidence)
+    except ValueError:
+        data = None
+    if data is not None:
+        stack = [data]
+        while stack:
+            node = stack.pop()
+            if isinstance(node, dict):
+                ok, found = _resolve(node, segs)
+                if ok and (value is None or _value_matches(found, value.strip())):
+                    return True
+                stack.extend(node.values())
+            elif isinstance(node, list):
+                stack.extend(node)
+        return False
+    if not all(re.search(rf'"{re.escape(k)}"\s*:', evidence) for k, _ in segs):
+        return False
+    if value is None:
+        return True
+    v = value.strip()
+    try:
+        json.loads(v)
+        val_re = re.escape(v) + r"(?=\s*[,\]}\n])"
+    except ValueError:
+        val_re = '"' + re.escape(v.strip("'\"")) + '"'
+    return re.search(rf'"{re.escape(segs[-1][0])}"\s*:\s*{val_re}', evidence) is not None
+
+
 def validate_citation(cite: dict[str, str], evidence: str) -> dict[str, Any]:
     """Mark a citation verified when its token appears in the evidence pack."""
     e = _evidence_haystack(evidence)
@@ -137,8 +235,10 @@ def validate_citation(cite: dict[str, str], evidence: str) -> dict[str, Any]:
         verified = _issue_in_evidence(text.lstrip("#"), e)
     elif kind == "repo":
         verified = _token_in_evidence(text.lower(), e)
-    elif kind in ("path", "code"):
+    elif kind == "path":
         verified = text.lower() in e
+    elif kind == "code":
+        verified = text.lower() in e or _field_ref_in_evidence(text, evidence)
     else:
         verified = False
 

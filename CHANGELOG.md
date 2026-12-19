@@ -7,6 +7,10 @@ Notable changes to the citation checker and the deployed desk. Earlier history i
 ### Fixed
 
 - GitHub issue search works again on the deployed backend. GitHub now answers a search without `is:issue` or `is:pr` with a 422, so every GitHub brief on the live site got no issues or PRs. Searches now ask for both kinds, with advanced search on so `OR` is read as an operator, and fall back to issues alone if GitHub refuses that.
+- The citation checker no longer reads slashed words that can't be repos as repo citations: GitHub path words like `releases/1.2`, numbers and dates, rule codes like `PLR1733/PLR1736`, and pairs of plain capitalized words like `Critical/High`.
+- Field references like `security.count: 0` or `releases.items[0]` are verified when the path exists in the evidence JSON and any value given matches. Evidence cut off at the size cap falls back to matching the keys and the last key's value.
+- A URL followed by a JSON-escaped newline in the evidence now matches. The backslash used to be read as part of the URL.
+- Rescoring the 30 measured runs with these fixes, 19 of 30 first drafts pass instead of 5. See [docs/citation-measurement](./docs/citation-measurement/README.md).
 - When the words of a question match nothing (every word must match, so a whole question usually does), the search now falls back to the repo's open issues and PRs instead of returning none.
 
 ## 2026-12-18

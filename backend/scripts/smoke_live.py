@@ -1,9 +1,10 @@
 """Smoke test for the deployed MCP backend.
 
 Wakes the server, then calls brief_eval with a fixed draft whose four
-citations all appear in the evidence (one only as a registry git URL).
-Exits non-zero if the server is unreachable, a tool is missing, or any
-citation comes back unverified.
+citations all appear in the evidence (one only as a registry git URL),
+and brief_repo_ask with a risks question on zod. Exits non-zero if the
+server is unreachable, a tool is missing, any citation comes back
+unverified, or the issue search fails or finds nothing.
 
     uv run --frozen python scripts/smoke_live.py https://brief-desk.onrender.com
 """
@@ -36,7 +37,21 @@ DRAFT = (
     "Repository: [colinhacks/zod](https://github.com/colinhacks/zod). "
     "Source: `git+https://github.com/colinhacks/zod.git`. Docs: https://zod.dev."
 )
+RISKS_QUESTION = "What are the biggest risks and open issues right now?"
 EXPECTED_TOOLS = {"brief_repo_ask", "brief_auto", "brief_eval", "brief_fetch_url"}
+
+
+def issue_search_failure(pack: dict) -> str | None:
+    """GitHub search errors come back inside the pack, not as tool errors."""
+    hits = pack.get("issues_and_prs")
+    if not isinstance(hits, dict):
+        intent = pack.get("intent")
+        return f"no issues_and_prs in brief_repo_ask output (intent {intent})"
+    if hits.get("error"):
+        return f"issue search failed: {hits['error'][:200]}"
+    if not hits.get("items"):
+        return "issue search returned no issues or PRs for colinhacks/zod"
+    return None
 
 
 def wait_for_health(base: str, budget_s: int = 180) -> dict:
@@ -72,6 +87,17 @@ async def check_tools(base: str) -> str | None:
         if getattr(res, "is_error", None) or getattr(res, "isError", None):
             return f"brief_eval returned an error: {res.content}"
         d = json.loads(res.content[0].text)
+
+        ask = await s.call_tool(
+            "brief_repo_ask", {"repo": "colinhacks/zod", "question": RISKS_QUESTION}
+        )
+        if getattr(ask, "is_error", None) or getattr(ask, "isError", None):
+            return f"brief_repo_ask returned an error: {ask.content}"
+        pack = json.loads(ask.content[0].text)
+    issue_failure = issue_search_failure(pack)
+    if issue_failure:
+        return issue_failure
+    print(f"issue search: {len(pack['issues_and_prs']['items'])} issues and PRs")
     cites = d.get("citations") or []
     bad = [c.get("text") for c in cites if not c.get("verified")]
     print(f"citations: {len(cites)} found, {len(cites) - len(bad)} verified")

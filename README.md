@@ -132,6 +132,9 @@ The checker now requires:
 - Repos: the whole `owner/name` token, so `acme/widget` doesn't match `acme/widget-ui`.
 - Repo refs are read only from text outside URLs.
 - Repo URLs match with or without a trailing `.git`, since registries give repos as git URLs.
+- Slashed words that can't be repos are not read as repo citations: GitHub path words (`releases/1.2`, `issues/items`), numbers and dates, rule codes (`PLR1733/PLR1736`) and pairs of plain capitalized words (`Critical/High`). Lowercase pairs like `state/topology` are still checked, because a made-up repo looks the same.
+- Field references such as `security.count: 0` or `releases.items[0]` must name a path that exists in the evidence JSON, and any value given must match it.
+- A URL ends at a backslash, so a JSON-escaped newline in the evidence doesn't hide it.
 
 All 32 fakes are caught now, with no false alarms on the 144 real citations, and every one of the 48 drafts gets the right pass or fail. The fake types and the fixes came from the same person, so 32/32 says the known holes are closed. It doesn't say the checker catches fabrications it wasn't designed around. Paraphrased citations, such as a correct issue described with the wrong title, still pass, because the checker only looks at tokens.
 
@@ -144,6 +147,7 @@ To see how real model output fares, `scripts/measure-citations.ts` ran the produ
 - The live check only looked at the first 1,200 characters of the evidence, while the model saw 8,000. It marked 83% of first-draft citations unverified, and two thirds of all citations were in the evidence it never read. It failed all 30 first drafts, so every run paid for a revision that changed the draft in only 12.
 - By hand, 2 of 386 final-draft citations pointed at something the model was not shown.
 - The check now reads the same 8,000 characters as the model.
+- On 2026-12-19 the checker stopped misreading slashed prose and evidence field names. Rescoring the same drafts, 19 of 30 first drafts now pass instead of 5, and final drafts go from 63 unverified citations to 20. All 20 are cases the hand check also flagged.
 
 ## Stack
 

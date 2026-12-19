@@ -47,12 +47,23 @@ So 2 of 386 final-draft citations (in 2 of 30 briefs) point at something the mod
 
 `lib/brief-run.ts` now gives `brief_eval` the same 8,000 characters it gives the model. With that, the example brief on the desk passes on the first draft with all 6 citations verified and no revision.
 
+On 2026-12-19 the checker also stopped two kinds of false alarm from the hand check. Slashed words that can't be repos (`releases/0.168.1`, `2026-12-16/17`, `Critical/High`) are no longer read as repo citations, and field references like `security.count: 0` are checked against the evidence JSON, path and value. A URL also ends at a backslash now, which fixes the nodejs case. Rescoring the same 30 runs against the evidence the model saw (no new model calls):
+
+| | Before | After |
+| --- | --- | --- |
+| First drafts passing | 5 of 30 | 19 of 30 |
+| Final drafts passing | 6 of 30 | 20 of 30 |
+| Unverified citations in final drafts | 63 | 20 |
+
+Of the 42 hand-checked cases, 22 are cleared: 11 field references, 10 slashed words and the nodejs URL. The 20 still flagged are the 2 unsupported citations, the 3 reworded ones, the bare `github.com`, 6 lowercase slashed words like `state/topology`, and 8 field references to paths that don't exist, such as `gather.releases.items[0]` where the evidence has `gather.releases.releases[0]`. The fake-citation benchmark is unchanged at 32 of 32 caught.
+
 ## Limits
 
 - One run per repo, one model, one question type. Read the numbers as this setup, not as a rate for models in general.
 - "Supported" means the cited token is in the evidence. It does not mean the sentence around it is right.
 - The hand labels are mine, and the same person wrote the checker.
-- Two checker problems from the hand check are not fixed yet: prose like `a/b` is read as a repo citation, and a JSON escape glued to a URL hides it.
+- Lowercase slashed prose like `state/topology` is still read as a repo citation, since a made-up repo is written the same way. Pairs of plain capitalized words are skipped, so a made-up repo written like `Quill/Stack` would go unchecked.
+- The rescored numbers reuse the drafts from 2026-12-18. A new run would also show how many revisions the fixes save.
 
 ## Rerun
 
