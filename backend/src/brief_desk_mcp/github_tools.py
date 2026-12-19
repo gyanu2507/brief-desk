@@ -166,11 +166,32 @@ async def fetch_readme(repo: str, max_chars: int = 3500) -> str:
     return text
 
 
+# GitHub now rejects issue searches without is:issue or is:pr (422).
+ISSUE_SCOPES = ("(is:issue OR is:pr)", "is:issue")
+
+
+async def _search_issues(rest: str) -> tuple[bool, Any, int, str]:
+    """Search with both kinds, or issues alone where GitHub refuses OR."""
+    for scope in ISSUE_SCOPES:
+        q = quote(f"{scope} {rest}")
+        ok, data, status, err = await github_json(f"/search/issues?q={q}&per_page=5&advanced_search=true")
+        if status != 422:
+            break
+    return ok, data, status, err
+
+
 async def fetch_issue_hits(repo: str, question: str) -> dict[str, Any]:
-    q = quote(f"{search_terms(question) or 'is:issue'} repo:{repo}")
-    ok, data, status, err = await github_json(f"/search/issues?q={q}&per_page=5")
-    if not ok or not isinstance(data, dict):
-        return {"error": f"{status}: {err or 'bad response'}", "items": []}
+    terms = search_terms(question)
+    # Every term must match, so a whole question often finds nothing.
+    # Then fall back to the repo's open issues and PRs.
+    queries = [f"{terms} repo:{repo}"] if terms else []
+    queries.append(f"is:open repo:{repo}")
+    for rest in queries:
+        ok, data, status, err = await _search_issues(rest)
+        if not ok or not isinstance(data, dict):
+            return {"error": f"{status}: {err or 'bad response'}", "items": []}
+        if data.get("items"):
+            break
     items = []
     for it in data.get("items") or []:
         items.append(

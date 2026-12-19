@@ -2,6 +2,13 @@
 
 Notable changes to the citation checker and the deployed desk. Earlier history is in `git log`.
 
+## 2026-12-19
+
+### Fixed
+
+- GitHub issue search works again on the deployed backend. GitHub now answers a search without `is:issue` or `is:pr` with a 422, so every GitHub brief on the live site got no issues or PRs. Searches now ask for both kinds, with advanced search on so `OR` is read as an operator, and fall back to issues alone if GitHub refuses that.
+- When the words of a question match nothing (every word must match, so a whole question usually does), the search now falls back to the repo's open issues and PRs instead of returning none.
+
 ## 2026-12-18
 
 ### Fixed
