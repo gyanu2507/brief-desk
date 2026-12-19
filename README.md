@@ -147,6 +147,7 @@ To see how real model output fares, `scripts/measure-citations.ts` ran the produ
 - The live check only looked at the first 1,200 characters of the evidence, while the model saw 8,000. It marked 83% of first-draft citations unverified, and two thirds of all citations were in the evidence it never read. It failed all 30 first drafts, so every run paid for a revision that changed the draft in only 12.
 - By hand, 2 of 386 final-draft citations pointed at something the model was not shown.
 - The check now reads the same 8,000 characters as the model.
+- A rerun on 2026-12-19 with the fixes, on the 26 repos that finished: 19 first drafts passed instead of 0, 7 briefs needed a revision instead of 26, and model calls fell from 52 to 33. 2 citations in 26 briefs pointed somewhere wrong, both shortened links.
 - On 2026-12-19 the checker stopped misreading slashed prose and evidence field names. Rescoring the same drafts, 19 of 30 first drafts now pass instead of 5, and final drafts go from 63 unverified citations to 20. All 20 are cases the hand check also flagged.
 
 ## Stack

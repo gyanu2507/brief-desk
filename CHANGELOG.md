@@ -10,6 +10,8 @@ Notable changes to the citation checker and the deployed desk. Earlier history i
 - The citation checker no longer reads slashed words that can't be repos as repo citations: GitHub path words like `releases/1.2`, numbers and dates, rule codes like `PLR1733/PLR1736`, and pairs of plain capitalized words like `Critical/High`.
 - Field references like `security.count: 0` or `releases.items[0]` are verified when the path exists in the evidence JSON and any value given matches. Evidence cut off at the size cap falls back to matching the keys and the last key's value.
 - A URL followed by a JSON-escaped newline in the evidence now matches. The backslash used to be read as part of the URL.
+- A backticked issue number (`` `#2692` ``) is checked as an issue, not as a code span that fails. Code spans also match evidence JSON that escapes their quotes.
+- A rerun of the measurement with these fixes: on 26 repos, 19 first drafts passed instead of 0 and model calls fell from 52 to 33.
 - Rescoring the 30 measured runs with these fixes, 19 of 30 first drafts pass instead of 5. See [docs/citation-measurement](./docs/citation-measurement/README.md).
 - When the words of a question match nothing (every word must match, so a whole question usually does), the search now falls back to the repo's open issues and PRs instead of returning none.
 

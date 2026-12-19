@@ -113,3 +113,16 @@ def test_url_followed_by_escaped_newline_in_evidence_is_verified():
     evidence = json.dumps({"notes": f"workers [#68181]({url}\n\nmore"})
     assert "\\n" in evidence
     assert verified("url", url, evidence)
+
+
+def test_backticked_issue_number_is_checked_as_an_issue():
+    evidence = json.dumps({"items": [{"number": 2692, "title": "Fix"}]}, indent=2)
+    assert verified("code", "#2692", evidence)
+    assert not verified("code", "#9999", evidence)
+
+
+def test_code_span_matches_through_json_escaped_quotes():
+    evidence = json.dumps({"body": 'Unquoting `x: "int # comment" | None = 1` moved the default'})
+    assert '\\"int' in evidence
+    assert verified("code", 'x: "int # comment" | None = 1', evidence)
+    assert not verified("code", 'x: "str # comment" | None = 1', evidence)

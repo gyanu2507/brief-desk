@@ -238,7 +238,17 @@ def validate_citation(cite: dict[str, str], evidence: str) -> dict[str, Any]:
     elif kind == "path":
         verified = text.lower() in e
     elif kind == "code":
-        verified = text.lower() in e or _field_ref_in_evidence(text, evidence)
+        if re.fullmatch(r"#\d+", text.strip()):
+            # A backticked issue ref is checked like any other issue ref.
+            verified = _issue_in_evidence(text.strip().lstrip("#"), e)
+        else:
+            # JSON evidence escapes quotes and newlines inside strings.
+            unescaped = e.replace('\\"', '"').replace("\\n", "\n")
+            verified = (
+                text.lower() in e
+                or text.lower() in unescaped
+                or _field_ref_in_evidence(text, evidence)
+            )
     else:
         verified = False
 
