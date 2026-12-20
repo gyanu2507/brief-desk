@@ -59,23 +59,25 @@ Of the 42 hand-checked cases, 22 are cleared: 11 field references, 10 slashed wo
 
 ## Rerun on 2026-12-19
 
-The same 30 repos and question ran again through the production pipeline with all of the fixes above, plus the GitHub issue search fix from the same day. The data is in `runs-2026-12-19.jsonl`. 26 runs finished. The last 4 (airflow, grafana, home-assistant, redis) hit Groq's free-tier limit of 200,000 tokens per day and are left out, so the table compares the same 26 repos on both days.
+The same 30 repos and question ran again through the production pipeline with all of the fixes above, plus the GitHub issue search fix from the same day. The data is in `runs-2026-12-19.jsonl`. 26 runs finished that day. The last 4 (airflow, grafana, home-assistant, redis) hit Groq's free-tier limit of 200,000 tokens per day, so they ran on 2026-12-20 with the same model and question and the fallback model turned off. The table covers all 30.
 
-| Same 26 repos | 2026-12-18 | 2026-12-19 |
+| 30 repos | 2026-12-18 | 2026-12-19 |
 | --- | --- | --- |
-| First drafts passing the live check | 0 | 19 |
-| Briefs sent for a revision | 26 | 7 |
-| Model calls | 52 | 33 |
-| First-draft citations | 353 | 359 |
-| Marked unverified, first drafts | 290 | 14 |
-| Marked unverified, final drafts | 281 | 13 |
-| Evidence with issues or PRs in it | 12 | 24 |
-| Final drafts citing an issue or PR | 16 | 20 |
-| Average run time | 9.9 s | 8.1 s |
+| First drafts passing the live check | 0 | 21 |
+| Briefs sent for a revision | 30 | 9 |
+| Model calls | 60 | 39 |
+| First-draft citations | 396 | 399 |
+| Marked unverified, first drafts | 328 | 16 |
+| Marked unverified, final drafts | 319 | 14 |
+| Evidence with issues or PRs in it | 15 | 28 |
+| Final drafts citing an issue or PR | 19 | 22 |
+| Average run time | 10.2 s | 7.9 s |
+
+The 4 repos run on 2026-12-20 were scored by that day's checker, which has the two fixes described below. Their revisions also used the 2026-12-20 revise prompt, which lists the failed citations. 2 of the 4 passed on the first draft.
 
 The model cited about as much as before. What changed is that the check now agrees with what it was shown, so most briefs skip the revision, and the issue search now gives nearly every risks brief real issues to cite.
 
-Two checker misses showed up in the rerun and are fixed: a backticked issue number like `` `#2692` `` was also read as a code span and failed, and a code span with quotes failed against JSON that escapes them. With those fixed, 20 of the 26 first drafts pass and 11 final-draft citations stay unverified. By hand:
+Two checker misses showed up in the rerun and are fixed: a backticked issue number like `` `#2692` `` was also read as a code span and failed, and a code span with quotes failed against JSON that escapes them. With those fixed, 22 of the 30 first drafts pass and 12 final-draft citations stay unverified. By hand:
 
 | Label | Count | Example |
 | --- | --- | --- |
@@ -84,8 +86,9 @@ Two checker misses showed up in the rerun and are fixed: a backticked issue numb
 | Discussion number | 1 | `#15849` is a GitHub discussion, not an issue or PR |
 | Reworded | 2 | `<svelte:window>` for `<svelte:window bind:focused>` |
 | Not a citation | 5 | `Medium/CVE-2026-42567`, `positives/negatives` |
+| Index range | 1 | `gather.ask.releases.items[1-3]`, a range over release items that exist |
 
-So 2 citations in 26 briefs point somewhere wrong. Both are links the model shortened, and both fail the check as they should.
+So 2 citations in 30 briefs point somewhere wrong. Both are links the model shortened, and both fail the check as they should.
 
 ## Limits
 
@@ -93,7 +96,7 @@ So 2 citations in 26 briefs point somewhere wrong. Both are links the model shor
 - "Supported" means the cited token is in the evidence. It does not mean the sentence around it is right.
 - The hand labels are mine, and the same person wrote the checker.
 - Lowercase slashed prose like `state/topology` is still read as a repo citation, since a made-up repo is written the same way. Pairs of plain capitalized words are skipped, so a made-up repo written like `Quill/Stack` would go unchecked.
-- The 2026-12-19 rerun covers 26 of the 30 repos. Groq's free tier allows 200,000 tokens a day for this model, which is less than two full runs.
+- 4 of the 30 repos in the rerun ran a day later than the rest, because Groq's free tier allows 200,000 tokens a day for this model, which is less than two full runs.
 - Each repo ran once per day, and the open issues on each repo changed between the two days, so the evidence was not identical.
 
 ## Rerun
