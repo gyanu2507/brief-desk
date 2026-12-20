@@ -17,7 +17,9 @@ import {
   type ToolTiming,
 } from "./run-observability";
 import { revisionPrompt } from "./revision-prompt";
-import { parseRateLimit, resolveFallbackModel } from "./model-limits";
+import { DailyCaps, parseRateLimit, resolveFallbackModel } from "./model-limits";
+
+const dailyCaps = new DailyCaps();
 
 export type BriefRunInput = {
   source:
@@ -231,7 +233,7 @@ async function draftWithGroq(
   for (let attempt = 0; attempt < 4; attempt++) {
     throwIfAborted(signal);
     const model = models.find((m) => !obs.capped.has(m));
-    if (!model) throw new Error(dailyCapError(obs.capped));
+    if (!model) throw new Error(dailyCapError(obs.capped, models));
     const t0 = Date.now();
     const { signal: attemptSignal, clear } = withTimeout(45_000, signal);
     let res: Response;
@@ -295,6 +297,7 @@ async function draftWithGroq(
       // and skip this one for the rest of the run (the revise call too). A
       // switch is not a retry, so it does not use up an attempt.
       obs.capped.set(model, limit.retryAfterMs);
+      dailyCaps.note(model, limit.retryAfterMs);
       attempt -= 1;
       continue;
     }
@@ -311,12 +314,12 @@ async function draftWithGroq(
   throw new Error(lastErr);
 }
 
-/** Groq-style message for the shortest wait among capped models, without account ids. */
-function dailyCapError(capped: Map<string, number | null>): string {
-  const waits = [...capped.values()].filter((w): w is number => w != null);
+/** Groq-style message for the shortest wait among this run's models, without account ids. */
+function dailyCapError(capped: Map<string, number | null>, models: string[]): string {
+  const waits = models.map((m) => capped.get(m)).filter((w): w is number => w != null);
   const wait = waits.length ? Math.min(...waits) : null;
   const again = wait == null ? "" : ` Please try again in ${Math.ceil(wait / 1000)}s.`;
-  return `Rate limit reached on tokens per day (TPD) for ${[...capped.keys()].join(", ")}.${again}`;
+  return `Rate limit reached on tokens per day (TPD) for ${models.join(", ")}.${again}`;
 }
 
 /** One brief_eval result, for measuring drafts before and after revision. */
@@ -359,7 +362,7 @@ export async function runBriefPipeline(
     runId,
     toolTimings: [],
     modelUsage: { model: resolveModelId(), calls: 0, promptChars: 0, completionChars: 0, ms: 0 },
-    capped: new Map(),
+    capped: dailyCaps.active(),
   };
   const question = (input.goal || input.question).trim();
   if (question.length < 4) {

@@ -134,7 +134,7 @@ The checker now requires:
 - Repo refs are read only from text outside URLs.
 - Repo URLs match with or without a trailing `.git`, since registries give repos as git URLs.
 - Slashed words that can't be repos are not read as repo citations: GitHub path words (`releases/1.2`, `issues/items`), numbers and dates, rule codes (`PLR1733/PLR1736`) and pairs of plain capitalized words (`Critical/High`). Lowercase pairs like `state/topology` are still checked, because a made-up repo looks the same.
-- Field references such as `security.count: 0` or `releases.items[0]` must name a path that exists in the evidence JSON, and any value given must match it.
+- Field references such as `security.count: 0`, `releases.items[0]` or the range `releases.items[1-3]` must name a path that exists in the evidence JSON, and any value given must match it. A range needs every item in it to exist and takes no value.
 - A URL ends at a backslash, so a JSON-escaped newline in the evidence doesn't hide it.
 - An unverified URL that starts an evidence URL (`issues/198` for `issues/19841`) gets that evidence URL as a `suggestion`. The revise step passes the unverified citations and suggestions to the model, so it can fix the link instead of guessing again.
 

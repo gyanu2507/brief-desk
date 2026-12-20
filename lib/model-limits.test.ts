@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { formatWait, modelSummary, parseRateLimit, resolveFallbackModel } from "./model-limits";
+import { DailyCaps, formatWait, modelSummary, parseRateLimit, resolveFallbackModel } from "./model-limits";
 
 const TPD =
   "Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_abc` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 199737, Requested 2462. Please try again in 1h47m12.3s. Need more tokens?";
@@ -48,4 +48,18 @@ test("the run summary says when the fallback wrote the brief", () => {
     modelSummary({ ...base, model: "openai/gpt-oss-20b", fallbackFrom: "qwen/qwen3.8-27b" }),
     "model openai/gpt-oss-20b (fallback: qwen/qwen3.8-27b is out of daily quota) · 2 call(s)",
   );
+});
+
+test("a remembered cap lasts as long as Groq said, then drops", () => {
+  const caps = new DailyCaps();
+  caps.note("main", 10 * 60_000, 1_000);
+  assert.deepEqual([...caps.active(1_000 + 4 * 60_000)], [["main", 6 * 60_000]]);
+  assert.deepEqual([...caps.active(1_000 + 10 * 60_000)], []);
+});
+
+test("a cap with no stated wait is remembered for 10 minutes", () => {
+  const caps = new DailyCaps();
+  caps.note("main", null, 0);
+  assert.deepEqual([...caps.active(9 * 60_000)], [["main", 60_000]]);
+  assert.deepEqual([...caps.active(10 * 60_000)], []);
 });

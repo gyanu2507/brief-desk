@@ -6,7 +6,14 @@ from typing import Any
 from urllib.parse import urlparse
 
 # A backslash ends a URL: JSON evidence escapes newlines as a literal \n.
-_URL_RE = re.compile(r"https?://[^\s)\]>'\"<>`\\]+", re.I)
+# So do CJK and fullwidth brackets, which some models wrap links in
+# (GitHub URLs never contain them unescaped).
+_URL_RE = re.compile(
+    r"https?://[^\s)\]>'\"<>`\\"
+    "\u3008-\u3011\u3014\u3015\uff08\uff09\uff3b\uff3d\uff5b\uff5d"
+    "]+",
+    re.I,
+)
 _ISSUE_RE = re.compile(r"(?<![A-Za-z0-9_])#(\d+)\b")
 _PATH_RE = re.compile(
     r"\b([\w./-]+\.(?:ts|tsx|js|jsx|py|go|rs|md|json|yml|yaml|toml|css))\b",
@@ -21,8 +28,10 @@ _PATH_WORDS = {
 }
 _PLAIN_WORD_RE = re.compile(r"[A-Z][a-z]+|[A-Z]{2,}s?")
 _RULE_CODE_RE = re.compile(r"[A-Z]{1,4}\d+")
+# An index is [2] or a range of items, [1-3].
+_INDEX = r"(?:\[\d+(?:[-\u2013]\d+)?\])"
 _FIELD_RE = re.compile(
-    r"([A-Za-z_]\w*(?:\[\d+\])*(?:\.[A-Za-z_]\w*(?:\[\d+\])*)*)\s*(?:[:=]\s*(.+))?"
+    rf"([A-Za-z_]\w*{_INDEX}*(?:\.[A-Za-z_]\w*{_INDEX}*)*)\s*(?:[:=]\s*(.+))?"
 )
 _BACKTICK_RE = re.compile(r"`([^`]+)`")
 _ABSOLUTE_RE = re.compile(
@@ -173,27 +182,58 @@ def _token_in_evidence(token: str, e: str) -> bool:
     )
 
 
-def _parse_field_path(path: str) -> list[tuple[str, list[int]]]:
-    segs = []
+Seg = tuple[str, list[tuple[int, int]]]
+
+
+def _parse_field_path(path: str) -> list[Seg] | None:
+    """Keys with their indexes, each index as an inclusive (first, last) range.
+    None for a backwards range like [3-1]."""
+    segs: list[Seg] = []
     for part in path.split("."):
         key, *idx = part.split("[")
-        segs.append((key, [int(i.rstrip("]")) for i in idx]))
+        ranges = []
+        for i in idx:
+            first, _, last = i.rstrip("]").replace("\u2013", "-").partition("-")
+            lo, hi = int(first), int(last or first)
+            if hi < lo:
+                return None
+            ranges.append((lo, hi))
+        segs.append((key, ranges))
     return segs
 
 
-def _resolve(node: Any, segs: list[tuple[str, list[int]]]) -> tuple[bool, Any]:
-    for key, idx in segs:
+def _resolve(node: Any, segs: list[Seg]) -> tuple[bool, Any]:
+    """Follow the path. A range must resolve the rest of the path on every
+    item in it, and then has no single value (found is None)."""
+    for n, (key, idx) in enumerate(segs):
         if not isinstance(node, dict) or key not in node:
             return False, None
         node = node[key]
-        for i in idx:
-            if not isinstance(node, list) or i >= len(node):
+        for k, (lo, hi) in enumerate(idx):
+            if not isinstance(node, list) or hi >= len(node):
                 return False, None
-            node = node[i]
+            if lo != hi:
+                more_idx, rest = idx[k + 1 :], segs[n + 1 :]
+                for item in node[lo : hi + 1]:
+                    # Wrap the item so the indexes left on this key apply to it.
+                    ok = (
+                        _resolve({"": item}, [("", more_idx), *rest])[0]
+                        if more_idx
+                        else _resolve(item, rest)[0] if rest else True
+                    )
+                    if not ok:
+                        return False, None
+                return True, _RANGE
+            node = node[lo]
     return True, node
 
 
+_RANGE = object()
+
+
 def _value_matches(found: Any, text: str) -> bool:
+    if found is _RANGE:
+        return False
     try:
         want = json.loads(text)
     except ValueError:
@@ -216,6 +256,8 @@ def _field_ref_in_evidence(text: str, evidence: str) -> bool:
     if value is None and "." not in path and "[" not in path:
         return False
     segs = _parse_field_path(path)
+    if segs is None:
+        return False
     try:
         data = json.loads(evidence)
     except ValueError:

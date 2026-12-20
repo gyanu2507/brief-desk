@@ -86,7 +86,7 @@ Two checker misses showed up in the rerun and are fixed: a backticked issue numb
 | Discussion number | 1 | `#15849` is a GitHub discussion, not an issue or PR |
 | Reworded | 2 | `<svelte:window>` for `<svelte:window bind:focused>` |
 | Not a citation | 5 | `Medium/CVE-2026-42567`, `positives/negatives` |
-| Index range | 1 | `gather.ask.releases.items[1-3]`, a range over release items that exist |
+| Index range | 1 | `gather.ask.releases.items[1-3]`, a range over release items that exist. The checker reads ranges since 2026-12-20, so this one now passes. |
 
 So 2 citations in 30 briefs point somewhere wrong. Both are links the model shortened, and both fail the check as they should.
 

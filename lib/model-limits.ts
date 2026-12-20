@@ -53,3 +53,29 @@ export function modelSummary(usage: ModelUsage): string {
   const note = usage.fallbackFrom ? ` (fallback: ${usage.fallbackFrom} is out of daily quota)` : "";
   return `model ${usage.model}${note} · ${usage.calls} call(s)`;
 }
+
+/** How long to skip a capped model when Groq gave no wait. */
+export const DEFAULT_CAP_MS = 10 * 60_000;
+
+/**
+ * Daily caps seen by earlier runs on this server instance, so a run goes
+ * straight to the fallback instead of spending a request on a refusal. A cold
+ * start forgets them, which only costs that one request.
+ */
+export class DailyCaps {
+  private until = new Map<string, number>();
+
+  note(model: string, retryAfterMs: number | null, now = Date.now()): void {
+    this.until.set(model, now + (retryAfterMs ?? DEFAULT_CAP_MS));
+  }
+
+  /** Models still capped, with the milliseconds left. */
+  active(now = Date.now()): Map<string, number> {
+    const out = new Map<string, number>();
+    for (const [model, t] of this.until) {
+      if (t > now) out.set(model, t - now);
+      else this.until.delete(model);
+    }
+    return out;
+  }
+}

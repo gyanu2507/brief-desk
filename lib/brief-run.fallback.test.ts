@@ -56,14 +56,13 @@ function stubModels(replies: Record<string, Reply[]>): { asked: string[]; restor
   return { asked, restore: () => { globalThis.fetch = real; } };
 }
 
+/** Caps are remembered across runs in this process, so each test names its own models. */
 async function withEnv<T>(env: Record<string, string>, fn: () => Promise<T>): Promise<T> {
   const saved = { ...process.env };
   Object.assign(process.env, {
     MCP_URL: `http://127.0.0.1:${PORT}/mcp`,
     OPENAI_API_KEY: "test-key",
     OPENAI_BASE_URL: FAKE_MODEL,
-    BRIEF_RUN_MODEL: "main-model",
-    BRIEF_RUN_FALLBACK_MODEL: "fallback-model",
     ...env,
   });
   try {
@@ -83,17 +82,17 @@ test.after(() => {
 
 test("a daily-capped main model hands the draft and the revision to the fallback", { timeout: 60_000 }, async () => {
   const stub = stubModels({
-    "main-model": [{ status: 429, message: daily("main-model", "1h47m12s") }],
-    "fallback-model": [{ status: 200, content: "Plan: corpus · general · none\n\nIt is fine." }],
+    "main-a": [{ status: 429, message: daily("main-a", "1h47m12s") }],
+    "fallback-a": [{ status: 200, content: "Plan: corpus · general · none\n\nIt is fine." }],
   });
   try {
     const t0 = Date.now();
-    const result = await withEnv({}, () => runBriefPipeline({ source: "corpus", question: QUESTION }));
+    const result = await withEnv({ BRIEF_RUN_MODEL: "main-a", BRIEF_RUN_FALLBACK_MODEL: "fallback-a" }, () => runBriefPipeline({ source: "corpus", question: QUESTION }));
     assert.equal(result.ok, true, result.error);
     // The capped model is asked once, not retried, and the revise call skips it.
-    assert.deepEqual(stub.asked, ["main-model", "fallback-model", "fallback-model"]);
-    assert.equal(result.observability?.modelUsage?.model, "fallback-model");
-    assert.equal(result.observability?.modelUsage?.fallbackFrom, "main-model");
+    assert.deepEqual(stub.asked, ["main-a", "fallback-a", "fallback-a"]);
+    assert.equal(result.observability?.modelUsage?.model, "fallback-a");
+    assert.equal(result.observability?.modelUsage?.fallbackFrom, "main-a");
     assert.ok(Date.now() - t0 < 5_000, "no backoff sleeps on a daily cap");
   } finally {
     stub.restore();
@@ -102,17 +101,17 @@ test("a daily-capped main model hands the draft and the revision to the fallback
 
 test("with both models capped the run fails fast and names the shorter wait", { timeout: 60_000 }, async () => {
   const stub = stubModels({
-    "main-model": [{ status: 429, message: daily("main-model", "1h47m12s") }],
-    "fallback-model": [{ status: 429, message: daily("fallback-model", "12m3s") }],
+    "main-b": [{ status: 429, message: daily("main-b", "1h47m12s") }],
+    "fallback-b": [{ status: 429, message: daily("fallback-b", "12m3s") }],
   });
   try {
     const t0 = Date.now();
-    const result = await withEnv({}, () => runBriefPipeline({ source: "corpus", question: QUESTION }));
+    const result = await withEnv({ BRIEF_RUN_MODEL: "main-b", BRIEF_RUN_FALLBACK_MODEL: "fallback-b" }, () => runBriefPipeline({ source: "corpus", question: QUESTION }));
     assert.equal(result.ok, false);
     assert.equal(result.errorCategory, "daily_limit");
     assert.match(result.error || "", /about 12 minutes/);
     assert.doesNotMatch(result.error || "", /org_/);
-    assert.deepEqual(stub.asked, ["main-model", "fallback-model"]);
+    assert.deepEqual(stub.asked, ["main-b", "fallback-b"]);
     assert.ok(Date.now() - t0 < 5_000, "no backoff sleeps on a daily cap");
   } finally {
     stub.restore();
@@ -121,16 +120,16 @@ test("with both models capped the run fails fast and names the shorter wait", { 
 
 test("a per-minute limit is retried on the main model, not handed to the fallback", { timeout: 60_000 }, async () => {
   const stub = stubModels({
-    "main-model": [
-      { status: 429, message: perMinute("main-model") },
+    "main-c": [
+      { status: 429, message: perMinute("main-c") },
       { status: 200, content: "Plan: corpus · general · none\n\nIt is fine." },
     ],
-    "fallback-model": [{ status: 200, content: "should not be used" }],
+    "fallback-c": [{ status: 200, content: "should not be used" }],
   });
   try {
-    const result = await withEnv({}, () => runBriefPipeline({ source: "corpus", question: QUESTION }));
+    const result = await withEnv({ BRIEF_RUN_MODEL: "main-c", BRIEF_RUN_FALLBACK_MODEL: "fallback-c" }, () => runBriefPipeline({ source: "corpus", question: QUESTION }));
     assert.equal(result.ok, true, result.error);
-    assert.ok(!stub.asked.includes("fallback-model"), stub.asked.join(","));
+    assert.ok(!stub.asked.includes("fallback-c"), stub.asked.join(","));
     assert.equal(result.observability?.modelUsage?.fallbackFrom, undefined);
   } finally {
     stub.restore();
@@ -139,15 +138,34 @@ test("a per-minute limit is retried on the main model, not handed to the fallbac
 
 test("BRIEF_RUN_FALLBACK_MODEL=none turns the fallback off", { timeout: 60_000 }, async () => {
   const stub = stubModels({
-    "main-model": [{ status: 429, message: daily("main-model", "1h47m12s") }],
+    "main-d": [{ status: 429, message: daily("main-d", "1h47m12s") }],
   });
   try {
-    const result = await withEnv({ BRIEF_RUN_FALLBACK_MODEL: "none" }, () =>
+    const result = await withEnv({ BRIEF_RUN_MODEL: "main-d", BRIEF_RUN_FALLBACK_MODEL: "none" }, () =>
       runBriefPipeline({ source: "corpus", question: QUESTION }),
     );
     assert.equal(result.errorCategory, "daily_limit");
     assert.match(result.error || "", /about 2 hours/);
-    assert.deepEqual(stub.asked, ["main-model"]);
+    assert.deepEqual(stub.asked, ["main-d"]);
+  } finally {
+    stub.restore();
+  }
+});
+
+test("a cap seen in one run is skipped by the next run on the same instance", { timeout: 60_000 }, async () => {
+  const env = { BRIEF_RUN_MODEL: "main-e", BRIEF_RUN_FALLBACK_MODEL: "fallback-e" };
+  const stub = stubModels({
+    "main-e": [{ status: 429, message: daily("main-e", "1h47m12s") }],
+    "fallback-e": [{ status: 200, content: "Plan: corpus · general · none\n\nIt is fine." }],
+  });
+  try {
+    const first = await withEnv(env, () => runBriefPipeline({ source: "corpus", question: QUESTION }));
+    assert.equal(first.ok, true, first.error);
+    stub.asked.length = 0;
+    const second = await withEnv(env, () => runBriefPipeline({ source: "corpus", question: QUESTION }));
+    assert.equal(second.ok, true, second.error);
+    assert.deepEqual(stub.asked, ["fallback-e", "fallback-e"]);
+    assert.equal(second.observability?.modelUsage?.fallbackFrom, "main-e");
   } finally {
     stub.restore();
   }
