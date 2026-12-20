@@ -112,6 +112,27 @@ def _evidence_urls(evidence: str) -> set[str]:
     return {_normalize_url(m.group(0)) for m in _URL_RE.finditer(evidence)}
 
 
+def suggest_url(cited: str, evidence: str) -> str | None:
+    """The evidence link a cut-down citation most likely meant.
+
+    Models shorten links (issues/198 for issues/19841, github.com/oven for
+    github.com/oven-sh/bun). Any evidence URL that starts with the cited one
+    is a candidate, and the shortest wins. A bare host is too vague to repair.
+    """
+    needle = _normalize_url(cited)
+    if "/" not in needle:
+        return None
+    best: tuple[int, str] | None = None
+    for m in _URL_RE.finditer(evidence):
+        raw = m.group(0).rstrip(".,;:)").removesuffix(".git")
+        norm = _normalize_url(raw)
+        if norm == needle or not norm.startswith(needle):
+            continue
+        if best is None or len(norm) < best[0]:
+            best = (len(norm), raw)
+    return best[1] if best else None
+
+
 def _url_in_evidence(needle: str, evidence: str) -> bool:
     """Exact match on a normalized URL from the pack.
 
@@ -299,6 +320,11 @@ def eval_draft(question: str, draft: str, evidence: str) -> dict[str, Any]:
 
     citations_raw = extract_citations(d)
     citations = [validate_citation(c, evidence) for c in citations_raw]
+    for c in citations:
+        if c.get("kind") == "url" and not c.get("verified"):
+            hint = suggest_url(c["text"], evidence)
+            if hint:
+                c["suggestion"] = hint
     verified_n = sum(1 for c in citations if c.get("verified"))
     has_cite = len(citations) > 0
     unverified = [c for c in citations if not c.get("verified")]
@@ -337,6 +363,12 @@ def eval_draft(question: str, draft: str, evidence: str) -> dict[str, Any]:
         sample = ", ".join(c["text"] for c in unverified[:4])
         warnings.append(f"Unverified citations (not found in evidence): {sample}")
         revisions.append("Replace unverified citations with tokens that appear in the evidence pack.")
+        for c in unverified:
+            if c.get("suggestion"):
+                revisions.append(
+                    f"Replace {c['text']} with {c['suggestion']}, "
+                    "the matching link in the evidence."
+                )
     if coverage < 0.35:
         revisions.append("Address more of the user question terms explicitly.")
     if len(d) < 120:

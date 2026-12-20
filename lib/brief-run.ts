@@ -16,6 +16,7 @@ import {
   type RunObservability,
   type ToolTiming,
 } from "./run-observability";
+import { revisionPrompt } from "./revision-prompt";
 
 export type BriefRunInput = {
   source:
@@ -598,7 +599,7 @@ export async function runBriefPipeline(
       throwIfAborted(signal);
       pushStep(steps, "revise", onStep);
       draft = await draftWithGroq(
-        `${question}\n\nRevise this draft using the evidence. Keep citations that appear in the evidence pack.\n\nDraft:\n${draft}`,
+        revisionPrompt(question, draft, evalObj),
         evidence,
         signal,
         obs,

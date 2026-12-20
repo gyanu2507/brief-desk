@@ -28,7 +28,7 @@ async function startLocalMcp(): Promise<ChildProcess> {
   throw new Error("local Python MCP failed to start");
 }
 
-type Draft = string | ((evidenceShown: string) => string);
+type Draft = string | ((evidenceShown: string, prompt: string) => string);
 
 /** Answer model calls with canned drafts; pass every other request through. */
 function stubModel(drafts: Draft[]): () => void {
@@ -41,7 +41,7 @@ function stubModel(drafts: Draft[]): () => void {
     const user = body.messages[body.messages.length - 1].content;
     const shown = user.split("Evidence pack (JSON/text):\n")[1] ?? "";
     const d = drafts[Math.min(i++, drafts.length - 1)];
-    const content = typeof d === "function" ? d(shown) : d;
+    const content = typeof d === "function" ? d(shown, user) : d;
     return new Response(
       JSON.stringify({ choices: [{ message: { content }, finish_reason: "stop" }] }),
       { status: 200, headers: { "content-type": "application/json" } },
@@ -141,6 +141,43 @@ test("brief_eval checks citations against all the evidence the model was shown",
     const c = citations.find((x) => x.text === LATE_URL);
     assert.ok(c, `expected ${LATE_URL} among ${JSON.stringify(citations)}`);
     assert.equal(c.verified, true, "a URL the model was shown should verify");
+  } finally {
+    restoreModel();
+    restoreMcp();
+    process.env = saved;
+    child.kill("SIGTERM");
+  }
+});
+
+test("the revise prompt names the cut-down link and the evidence link it meant", { timeout: 60_000 }, async () => {
+  const cut = "https://github.com/acme/widget/issues/4";
+  const child = await startLocalMcp();
+  const saved = { ...process.env };
+  Object.assign(process.env, {
+    MCP_URL: `http://127.0.0.1:${PORT}/mcp`,
+    OPENAI_API_KEY: "test-key",
+    OPENAI_BASE_URL: FAKE_MODEL,
+    BRIEF_RUN_MODEL: "fake-model",
+  });
+  const restoreMcp = stubOrchestrate();
+  let revisePrompt = "";
+  const restoreModel = stubModel([
+    `Plan: github · risks · acme/widget\n\nThe open bug is tracked in ${cut}.`,
+    (_shown, prompt) => {
+      revisePrompt = prompt;
+      return `Plan: github · risks · acme/widget\n\nThe open bug is tracked in ${LATE_URL}.`;
+    },
+  ]);
+  const rounds: BriefEvalRound[] = [];
+  try {
+    const result = await runBriefPipeline(
+      { source: "github", mode: "risks", repo: "acme/widget", question: "What are the biggest risks?" },
+      { onEval: (r) => rounds.push(r) },
+    );
+    assert.equal(result.ok, true, result.error);
+    assert.equal(rounds.length, 2);
+    assert.ok(revisePrompt.includes(`- ${cut} (the evidence has ${LATE_URL})`), revisePrompt.slice(0, 600));
+    assert.equal((rounds[1].eval as { pass?: boolean }).pass, true);
   } finally {
     restoreModel();
     restoreMcp();

@@ -135,6 +135,7 @@ The checker now requires:
 - Slashed words that can't be repos are not read as repo citations: GitHub path words (`releases/1.2`, `issues/items`), numbers and dates, rule codes (`PLR1733/PLR1736`) and pairs of plain capitalized words (`Critical/High`). Lowercase pairs like `state/topology` are still checked, because a made-up repo looks the same.
 - Field references such as `security.count: 0` or `releases.items[0]` must name a path that exists in the evidence JSON, and any value given must match it.
 - A URL ends at a backslash, so a JSON-escaped newline in the evidence doesn't hide it.
+- An unverified URL that starts an evidence URL (`issues/198` for `issues/19841`) gets that evidence URL as a `suggestion`. The revise step passes the unverified citations and suggestions to the model, so it can fix the link instead of guessing again.
 
 All 32 fakes are caught now, with no false alarms on the 144 real citations, and every one of the 48 drafts gets the right pass or fail. The fake types and the fixes came from the same person, so 32/32 says the known holes are closed. It doesn't say the checker catches fabrications it wasn't designed around. Paraphrased citations, such as a correct issue described with the wrong title, still pass, because the checker only looks at tokens.
 

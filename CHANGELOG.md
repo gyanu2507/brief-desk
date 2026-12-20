@@ -2,6 +2,13 @@
 
 Notable changes to the citation checker and the deployed desk. Earlier history is in `git log`.
 
+## 2026-12-20
+
+### Changed
+
+- The revise step now tells the model which citations failed. Before, it only asked the model to "revise using the evidence", so the model had to guess what was wrong. The revise prompt now lists each unverified citation (up to 8) and the eval's other revision notes.
+- An unverified URL that is a cut-down version of an evidence URL gets that evidence URL back as a `suggestion`, both in the eval output and in the revise prompt. For example `issues/198` gets `issues/19841`, and `github.com/oven` gets `github.com/oven-sh/bun`. The shortest matching evidence URL wins, and a bare host gets no suggestion. Both wrong links in the 2026-12-19 rerun were this kind. Verification itself is unchanged: the benchmark still catches 32 of 32 fakes with no false alarms.
+
 ## 2026-12-19
 
 ### Fixed
