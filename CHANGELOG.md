@@ -6,6 +6,8 @@ Notable changes to the citation checker and the deployed desk. Earlier history i
 
 ### Changed
 
+- When the main model (`qwen/qwen3.8-27b`) is out of Groq's daily token or request quota, the draft and the revision move to a fallback model, `openai/gpt-oss-20b` by default (`BRIEF_RUN_FALLBACK_MODEL`, `none` turns it off). Groq's quotas are per model, so the site keeps writing briefs. The run status names the fallback. On 5 repos its first drafts had 3 unverified citations out of 54. `openai/gpt-oss-120b` had 15 out of 67, so it isn't the default.
+- A daily cap is no longer retried with backoff inside the request. Before, a capped run waited 8, 16 and 24 seconds between retries that could not succeed, then failed. If every model is capped, the error now says it's the daily quota and roughly when it frees up, instead of "wait a few seconds, then Retry".
 - The revise step now tells the model which citations failed. Before, it only asked the model to "revise using the evidence", so the model had to guess what was wrong. The revise prompt now lists each unverified citation (up to 8) and the eval's other revision notes.
 - An unverified URL that is a cut-down version of an evidence URL gets that evidence URL back as a `suggestion`, both in the eval output and in the revise prompt. For example `issues/198` gets `issues/19841`, and `github.com/oven` gets `github.com/oven-sh/bun`. The shortest matching evidence URL wins, and a bare host gets no suggestion. Both wrong links in the 2026-12-19 rerun were this kind. Verification itself is unchanged: the benchmark still catches 32 of 32 fakes with no false alarms.
 

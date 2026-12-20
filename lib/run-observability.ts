@@ -1,4 +1,5 @@
 import { CANCELLED_MESSAGE, TIMEOUT_MESSAGE } from "./abort";
+import { formatWait, parseRateLimit } from "./model-limits";
 
 export type ErrorCategory =
   | "cancelled"
@@ -7,6 +8,7 @@ export type ErrorCategory =
   | "mcp"
   | "model"
   | "rate_limit"
+  | "daily_limit"
   | "network"
   | "unknown";
 
@@ -23,6 +25,8 @@ export type ModelUsage = {
   promptChars: number;
   completionChars: number;
   ms: number;
+  /** Set when the main model was out of daily quota and this one wrote the brief. */
+  fallbackFrom?: string;
 };
 
 export type RunObservability = {
@@ -47,6 +51,7 @@ export function categorizeError(message: string | undefined | null): ErrorCatego
   if (m === CANCELLED_MESSAGE.toLowerCase() || /cancel/.test(m)) return "cancelled";
   if (m === TIMEOUT_MESSAGE.toLowerCase() || /timed out|timeout/.test(m)) return "timeout";
   if (/required|too long|invalid|must be/.test(m)) return "validation";
+  if (parseRateLimit(m).scope === "day") return "daily_limit";
   if (/rate limit|try again|429/.test(m)) return "rate_limit";
   if (/mcp|tool |json-rpc|orchestrate|brief_/.test(m)) return "mcp";
   if (/draft|model|openai|groq|empty content/.test(m)) return "model";
@@ -67,6 +72,8 @@ export function actionableErrorMessage(
       return `A tool or model call timed out. Retry once, or narrow the source.${suffix}`;
     case "rate_limit":
       return `Model rate limit hit. Wait a few seconds, then Retry.${suffix}`;
+    case "daily_limit":
+      return `The free model's daily quota is used up. It frees up in ${formatWait(parseRateLimit(detail).retryAfterMs)}.${suffix}`;
     case "validation":
       return `Input failed validation: ${detail}${suffix}`;
     case "mcp":

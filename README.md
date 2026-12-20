@@ -25,6 +25,7 @@ Browser
 ## Features
 
 - **Deterministic run path** (`/api/brief-run`): gather → draft → eval → revise
+- **Fallback model**: when the main model is out of Groq's daily quota, drafts move to `openai/gpt-oss-20b`, which has its own quota. The run status names the model that wrote the brief and says when it was the fallback. Set `BRIEF_RUN_FALLBACK_MODEL` to change it, or to `none` to turn it off.
 - **Autonomous auto mode** (`brief_auto`): invents plan from a free-form goal
 - **Web search** (`brief_web_search`): DuckDuckGo Instant Answer, no API key
 - **GitHub trending** (`brief_github_trending`): live scrape of github.com/trending

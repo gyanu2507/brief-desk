@@ -17,6 +17,7 @@ import {
   type ToolTiming,
 } from "./run-observability";
 import { revisionPrompt } from "./revision-prompt";
+import { parseRateLimit, resolveFallbackModel } from "./model-limits";
 
 export type BriefRunInput = {
   source:
@@ -155,6 +156,8 @@ type ObsState = {
   runId: string;
   toolTimings: ToolTiming[];
   modelUsage: ModelUsage;
+  /** Models out of daily quota in this run, with how long until they free up. */
+  capped: Map<string, number | null>;
 };
 
 async function mcp(
@@ -197,11 +200,13 @@ async function draftWithGroq(
 ): Promise<string> {
   const key = process.env.OPENAI_API_KEY;
   const base = process.env.OPENAI_BASE_URL || "https://api.groq.com/openai/v1";
-  const model = resolveModelId();
+  const primary = resolveModelId();
+  const fallback = resolveFallbackModel(process.env.BRIEF_RUN_FALLBACK_MODEL, primary);
+  const models = fallback ? [primary, fallback] : [primary];
   if (!key) throw new Error("OPENAI_API_KEY missing for brief-run draft");
 
   const userContent = `Question:\n${question}\n\nEvidence pack (JSON/text):\n${truncate(evidence, EVIDENCE_CHARS)}\n\nWrite the final brief now.`;
-  const payload = {
+  const payloadFor = (model: string) => ({
     model,
     messages: [
       {
@@ -220,11 +225,13 @@ async function draftWithGroq(
     // gpt-oss models spend hidden reasoning tokens out of max_tokens. At the
     // default effort they can use all 550 and return empty content.
     ...(isReasoningModel(model) ? { reasoning_effort: "low" } : {}),
-  };
+  });
 
   let lastErr = "draft failed";
   for (let attempt = 0; attempt < 4; attempt++) {
     throwIfAborted(signal);
+    const model = models.find((m) => !obs.capped.has(m));
+    if (!model) throw new Error(dailyCapError(obs.capped));
     const t0 = Date.now();
     const { signal: attemptSignal, clear } = withTimeout(45_000, signal);
     let res: Response;
@@ -235,7 +242,7 @@ async function draftWithGroq(
           Authorization: `Bearer ${key}`,
           "Content-Type": "application/json",
         },
-        body: JSON.stringify(payload),
+        body: JSON.stringify(payloadFor(model)),
         signal: attemptSignal,
       });
     } finally {
@@ -248,6 +255,8 @@ async function draftWithGroq(
     const ms = Date.now() - t0;
     obs.modelUsage.calls += 1;
     obs.modelUsage.model = model;
+    if (model === primary) delete obs.modelUsage.fallbackFrom;
+    else obs.modelUsage.fallbackFrom = primary;
     obs.modelUsage.promptChars += userContent.length;
     obs.modelUsage.ms += ms;
     if (res.ok) {
@@ -280,6 +289,15 @@ async function draftWithGroq(
       attempt,
       error: lastErr.slice(0, 160),
     });
+    const limit = parseRateLimit(lastErr);
+    if (limit.scope === "day") {
+      // Waiting hours inside a request is pointless. Move to the next model now,
+      // and skip this one for the rest of the run (the revise call too). A
+      // switch is not a retry, so it does not use up an attempt.
+      obs.capped.set(model, limit.retryAfterMs);
+      attempt -= 1;
+      continue;
+    }
     const retryable = res.status === 429 || /rate limit|try again/i.test(lastErr);
     if (!retryable || attempt === 3) break;
     throwIfAborted(signal);
@@ -291,6 +309,14 @@ async function draftWithGroq(
   }
   throwIfAborted(signal);
   throw new Error(lastErr);
+}
+
+/** Groq-style message for the shortest wait among capped models, without account ids. */
+function dailyCapError(capped: Map<string, number | null>): string {
+  const waits = [...capped.values()].filter((w): w is number => w != null);
+  const wait = waits.length ? Math.min(...waits) : null;
+  const again = wait == null ? "" : ` Please try again in ${Math.ceil(wait / 1000)}s.`;
+  return `Rate limit reached on tokens per day (TPD) for ${[...capped.keys()].join(", ")}.${again}`;
 }
 
 /** One brief_eval result, for measuring drafts before and after revision. */
@@ -333,6 +359,7 @@ export async function runBriefPipeline(
     runId,
     toolTimings: [],
     modelUsage: { model: resolveModelId(), calls: 0, promptChars: 0, completionChars: 0, ms: 0 },
+    capped: new Map(),
   };
   const question = (input.goal || input.question).trim();
   if (question.length < 4) {

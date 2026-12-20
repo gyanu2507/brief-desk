@@ -1,5 +1,6 @@
 "use client";
 
+import { modelSummary } from "../lib/model-limits";
 import type { RunObservability } from "../lib/run-observability";
 
 type Props = {
@@ -33,7 +34,7 @@ export function BriefRunStatus({
       ) : (
         <p className="run-status-summary">
           {runId ? runId : "idle"}
-          {model ? ` · model ${model.model} · ${model.calls} call(s)` : ""}
+          {model ? ` · ${modelSummary(model)}` : ""}
         </p>
       )}
 
